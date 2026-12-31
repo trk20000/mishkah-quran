@@ -20,6 +20,7 @@ import { GlobalAudioBar } from './components/GlobalAudioBar';
 import { NightListeningMode } from './components/NightListeningMode';
 import { getActiveOccasion, getHijriParts } from './data/ramadanAndOccasions';
 import { initNativeAndroidChrome, isNativeAndroid, syncNativeAdhanSchedule } from './lib/nativeAndroid';
+import { APP_VERSION, checkForAppUpdate, type AppUpdateInfo } from './lib/updateCheck';
 import {
   PRAYER_LABELS_AR,
   checkDueAdhan,
@@ -172,6 +173,15 @@ export function App() {
       }
     }
   };
+
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  // Native Android only: check GitHub Releases for a newer APK
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+    checkForAppUpdate().then(setUpdateInfo);
+  }, []);
 
   // Initialize native Android StatusBar & Adhan notification channel (no-op on web)
   useEffect(() => {
@@ -519,6 +529,40 @@ export function App() {
             </strong>
             {DUA_AFTER_ADHAN}
           </p>
+        </div>
+      )}
+
+      {updateInfo && !updateDismissed && (
+        <div
+          className="fixed top-2 inset-x-3 z-[60] mishkah-card mishkah-ornament-border p-3 flex items-center justify-between gap-3 shadow-2xl"
+          role="alert"
+        >
+          <div className="min-w-0 text-right">
+            <div className="text-xs font-bold" style={{ color: 'var(--brand-primary)' }}>
+              يتوفر إصدار جديد من مِشكاة ({updateInfo.latestVersion})
+            </div>
+            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              إصدارك الحالي {APP_VERSION}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={updateInfo.downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-white"
+              style={{ backgroundColor: 'var(--brand-primary)' }}
+            >
+              تحميل التحديث
+            </a>
+            <button
+              onClick={() => setUpdateDismissed(true)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer"
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+            >
+              لاحقاً
+            </button>
+          </div>
         </div>
       )}
 
