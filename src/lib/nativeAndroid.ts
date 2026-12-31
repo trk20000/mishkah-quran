@@ -19,6 +19,7 @@ export function isNativeAndroid(): boolean {
 export async function initNativeAndroidChrome(): Promise<void> {
   if (!isNativeAndroid()) return;
   try {
+    await StatusBar.setOverlaysWebView({ overlay: false });
     await StatusBar.setBackgroundColor({ color: '#0F4C3A' });
     await StatusBar.setStyle({ style: Style.Dark });
   } catch {

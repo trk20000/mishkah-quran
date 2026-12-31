@@ -19,7 +19,7 @@ import { useQuranAudio } from './hooks/useQuranAudio';
 import { GlobalAudioBar } from './components/GlobalAudioBar';
 import { NightListeningMode } from './components/NightListeningMode';
 import { getActiveOccasion, getHijriParts } from './data/ramadanAndOccasions';
-import { initNativeAndroidChrome, syncNativeAdhanSchedule } from './lib/nativeAndroid';
+import { initNativeAndroidChrome, isNativeAndroid, syncNativeAdhanSchedule } from './lib/nativeAndroid';
 import {
   PRAYER_LABELS_AR,
   checkDueAdhan,
@@ -123,6 +123,7 @@ export function App() {
   );
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState<boolean>(() => {
+    if (isNativeAndroid()) return true;
     if (typeof window === 'undefined') return false;
     return (
       window.matchMedia('(display-mode: standalone)').matches ||

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Scaled cleanly inside Android Adaptive Icon 66% safe zone -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.68"
+        android:scaleY="0.68">
+        <!-- Mihrab / Niche Arch (Mishkah) -->
+        <path
+            android:pathData="M256,76 C210,116 124,156 124,252 L124,410 C124,422 134,432 146,432 L366,432 C378,432 388,422 388,410 L388,252 C388,156 302,116 256,76 Z"
+            android:fillColor="#082D22"
+            android:fillAlpha="0.65"
+            android:strokeColor="#E9C982"
+            android:strokeWidth="12" />
+        <!-- Soft Golden Halo -->
+        <path
+            android:pathData="M256,168 A80,80 0 1,1 255.9,168 Z"
+            android:fillColor="#E9C982"
+            android:fillAlpha="0.22" />
+        <!-- Hanging Chain -->
+        <path
+            android:pathData="M256,84 L256,172"
+            android:strokeColor="#E9C982"
+            android:strokeWidth="7"
+            android:strokeLineCap="round" />
+        <!-- Rub el Hizb Square 1 -->
+        <path
+            android:pathData="M204,196 L308,196 L308,300 L204,300 Z"
+            android:strokeColor="#D4AF6A"
+            android:strokeWidth="8"
+            android:fillColor="#00000000" />
+        <!-- Rub el Hizb Square 2 (45 deg rotated) -->
+        <group
+            android:pivotX="256"
+            android:pivotY="248"
+            android:rotation="45">
+            <path
+                android:pathData="M204,196 L308,196 L308,300 L204,300 Z"
+                android:strokeColor="#D4AF6A"
+                android:strokeWidth="8"
+                android:fillColor="#00000000" />
+        </group>
+        <!-- Inner Lamp Flame (Misbah) -->
+        <path
+            android:pathData="M256,214 C270,234 278,250 278,262 C278,274 268,284 256,284 C244,284 234,274 234,262 C234,250 242,234 256,214 Z"
+            android:fillColor="#E9C982" />
+        <path
+            android:pathData="M256,234 C262,244 266,252 266,259 C266,265 262,270 256,270 C250,270 246,265 246,259 C246,252 250,244 256,234 Z"
+            android:fillColor="#FFF8E1" />
+        <!-- Open Quran Book Base -->
+        <path
+            android:pathData="M174,378 Q215,358 256,376 Q297,358 338,378"
+            android:strokeColor="#E9C982"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M192,398 Q224,384 256,396 Q288,384 320,398"
+            android:strokeColor="#C89B50"
+            android:strokeWidth="6"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>
