@@ -1,8 +1,8 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import type { CityPreset } from '../types';
-import { computePrayerSchedule } from './prayer';
+import { computePrayerSchedule, formatTimeArabic, getHijriDateArabic } from './prayer';
 import {
   PRAYER_LABELS_AR,
   type AdhanSettings,
@@ -24,6 +24,22 @@ interface MishkahAdhanPlugin {
   cancelAll(): Promise<void>;
   stopAdhan(): Promise<void>;
   testNativeAdhan(options: { muezzinId: string; title: string; body: string }): Promise<void>;
+  updateQuranPlayback(options: { surah: string; reciter: string; isPlaying: boolean }): Promise<void>;
+  stopQuranService(): Promise<void>;
+  updatePrayerWidget(options: {
+    cityHijri: string;
+    nextPrayer: string;
+    fajr: string;
+    dhuhr: string;
+    asr: string;
+    maghrib: string;
+    isha: string;
+  }): Promise<void>;
+  setPrayerLockBar(options: { enabled: boolean; title: string; body: string }): Promise<void>;
+  addListener(
+    eventName: 'quranMediaAction',
+    listenerFunc: (data: { action: 'prev' | 'toggle' | 'next' | 'stop' }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 const MishkahAdhan = registerPlugin<MishkahAdhanPlugin>('MishkahAdhan');
@@ -64,6 +80,80 @@ export async function stopNativeAdhanPlayback(): Promise<void> {
   if (!isNativeAndroid()) return;
   try {
     await MishkahAdhan.stopAdhan();
+  } catch {
+    // Ignore
+  }
+}
+
+export async function updateNativeQuranNotification(
+  surah: string,
+  reciter: string,
+  isPlaying: boolean
+): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await MishkahAdhan.updateQuranPlayback({ surah, reciter, isPlaying });
+  } catch {
+    // Ignore
+  }
+}
+
+export async function stopNativeQuranService(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await MishkahAdhan.stopQuranService();
+  } catch {
+    // Ignore
+  }
+}
+
+export function listenNativeQuranMediaCommands(
+  handler: (action: 'prev' | 'toggle' | 'next' | 'stop') => void
+): () => void {
+  if (!isNativeAndroid()) return () => {};
+  let handle: PluginListenerHandle | null = null;
+  MishkahAdhan.addListener('quranMediaAction', (data) => {
+    if (data?.action) handler(data.action);
+  })
+    .then((h) => {
+      handle = h;
+    })
+    .catch(() => {});
+  return () => {
+    handle?.remove().catch(() => {});
+  };
+}
+
+export async function syncNativePrayerWidgetAndLockBar(
+  city: CityPreset,
+  lockBarEnabled: boolean
+): Promise<void> {
+  if (!isNativeAndroid()) return;
+  const now = new Date();
+  const s = computePrayerSchedule(city.lat, city.lng, city.method, now);
+  const hijri = getHijriDateArabic(now);
+  const nextTimeStr = s.nextPrayerTime ? formatTimeArabic(s.nextPrayerTime) : '';
+
+  try {
+    await MishkahAdhan.updatePrayerWidget({
+      cityHijri: `${city.name} • ${hijri}`,
+      nextPrayer: `الصلاة القادمة: ${s.nextPrayer} (${nextTimeStr})`,
+      fajr: formatTimeArabic(s.fajr),
+      dhuhr: formatTimeArabic(s.dhuhr),
+      asr: formatTimeArabic(s.asr),
+      maghrib: formatTimeArabic(s.maghrib),
+      isha: formatTimeArabic(s.isha),
+    });
+  } catch {
+    // Ignore
+  }
+
+  try {
+    await MishkahAdhan.setPrayerLockBar({
+      enabled: lockBarEnabled,
+      title: `الصلاة القادمة: ${s.nextPrayer} ${nextTimeStr} • ${city.name}`,
+      body: `الفجر ${formatTimeArabic(s.fajr)} | الظهر ${formatTimeArabic(s.dhuhr)} | العصر ${formatTimeArabic(s.asr)} | المغرب ${formatTimeArabic(s.maghrib)} | العشاء ${formatTimeArabic(s.isha)}`,
+    });
   } catch {
     // Ignore
   }

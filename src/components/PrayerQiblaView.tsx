@@ -40,6 +40,8 @@ interface PrayerQiblaViewProps {
   isAdhanPlaying: boolean;
   onPreviewAdhan: (muezzin: Muezzin) => void;
   onStopAdhan: () => void;
+  lockBarEnabled: boolean;
+  onToggleLockBar: () => void;
 }
 
 export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
@@ -50,6 +52,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   isAdhanPlaying,
   onPreviewAdhan,
   onStopAdhan,
+  lockBarEnabled,
+  onToggleLockBar,
 }) => {
   const [now, setNow] = useState(() => new Date());
   const [hanafiAsr, setHanafiAsr] = useState(false);
@@ -552,6 +556,32 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               );
             })}
           </div>
+        </div>
+
+        {/* Lock Screen Prayer Bar + Home Widget Info (Android) */}
+        <div
+          className="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="space-y-1">
+            <div className="text-xs font-bold" style={{ color: 'var(--brand-primary)' }}>
+              شريط مواقيت الصلاة على شاشة القفل + ويدجت الشاشة الرئيسية
+            </div>
+            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              يمكنك إظهار مواقيت الصلوات الخمس بشكل ثابت على شاشة القفل، كما يمكنك إضافة <strong>ويدجت «مِشكاة»</strong> للشاشة الرئيسية بالضغط المطول على شاشة هاتفك ← Widgets ← مِشكاة.
+            </p>
+          </div>
+          <button
+            onClick={onToggleLockBar}
+            className="px-4 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors"
+            style={{
+              backgroundColor: lockBarEnabled ? 'var(--brand-primary)' : 'var(--bg-surface)',
+              color: lockBarEnabled ? '#fff' : 'var(--text-primary)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            {lockBarEnabled ? 'شريط شاشة القفل مفعّل ✓' : 'تفعيل شريط شاشة القفل'}
+          </button>
         </div>
 
         {/* Volume & Status */}

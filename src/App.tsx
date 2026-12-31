@@ -19,7 +19,12 @@ import { useQuranAudio } from './hooks/useQuranAudio';
 import { GlobalAudioBar } from './components/GlobalAudioBar';
 import { NightListeningMode } from './components/NightListeningMode';
 import { getActiveOccasion, getHijriParts } from './data/ramadanAndOccasions';
-import { initNativeAndroidChrome, isNativeAndroid, syncNativeAdhanSchedule } from './lib/nativeAndroid';
+import {
+  initNativeAndroidChrome,
+  isNativeAndroid,
+  syncNativeAdhanSchedule,
+  syncNativePrayerWidgetAndLockBar,
+} from './lib/nativeAndroid';
 import { APP_VERSION, checkForAppUpdate, type AppUpdateInfo } from './lib/updateCheck';
 import {
   PRAYER_LABELS_AR,
@@ -118,6 +123,13 @@ export function App() {
   const [ramadanMode, setRamadanMode] = useState<boolean>(() =>
     storage.getRamadanMode(getHijriParts().month === 9)
   );
+  const [lockBarEnabled, setLockBarEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('mishkah_lock_bar') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [downloadedCount, setDownloadedCount] = useState(0);
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -192,6 +204,11 @@ export function App() {
   useEffect(() => {
     syncNativeAdhanSchedule(city, adhanSettings).catch(() => {});
   }, [city, adhanSettings]);
+
+  // Sync native Android Home Screen Prayer Widget + optional Lock Screen Prayer Bar
+  useEffect(() => {
+    syncNativePrayerWidgetAndLockBar(city, lockBarEnabled).catch(() => {});
+  }, [city, lockBarEnabled]);
 
   // Global background Adhan scheduler (runs across all tabs)
   useEffect(() => {
@@ -452,6 +469,16 @@ export function App() {
           isAdhanPlaying={Boolean(activeAdhanBanner)}
           onPreviewAdhan={(m) => playAdhanAudio(m, 'معاينة صوت الأذان')}
           onStopAdhan={stopAdhanAudio}
+          lockBarEnabled={lockBarEnabled}
+          onToggleLockBar={() => {
+            const next = !lockBarEnabled;
+            setLockBarEnabled(next);
+            try {
+              localStorage.setItem('mishkah_lock_bar', String(next));
+            } catch {
+              // ignore
+            }
+          }}
         />
       )}
 

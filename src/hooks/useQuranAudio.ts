@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Reciter, Surah } from '../types';
 import { getAyahAudioUrl } from '../data/reciters';
 import { getCachedAyahAudioUrl } from '../lib/audioCache';
+import {
+  listenNativeQuranMediaCommands,
+  stopNativeQuranService,
+  updateNativeQuranNotification,
+} from '../lib/nativeAndroid';
+import { toArabicDigits } from '../lib/arabic';
 
 export interface QuranAudioController {
   isPlaying: boolean;
@@ -184,6 +190,7 @@ export function useQuranAudio(
     setCurrentTime(0);
     setDuration(0);
     setAudioStatus('');
+    stopNativeQuranService();
   }, []);
 
   const playAyah = useCallback(
@@ -411,6 +418,45 @@ export function useQuranAudio(
       return next;
     });
   }, []);
+
+  // Sync Foreground Lock Screen Media Service + Web MediaSession (Bluetooth/Car/Lock Screen)
+  useEffect(() => {
+    if (!surah || playingAyahIdx === null) {
+      stopNativeQuranService();
+      return;
+    }
+    const ayahNum = surah.ayahs[playingAyahIdx]?.numberInSurah ?? 1;
+    const title = `${surah.name} • الآية ${toArabicDigits(ayahNum)}`;
+    updateNativeQuranNotification(title, reciter.name, isPlaying);
+
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title,
+          artist: reciter.name,
+          album: 'مِشكاة — القرآن الكريم',
+        });
+        navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+        navigator.mediaSession.setActionHandler('play', resume);
+        navigator.mediaSession.setActionHandler('pause', pause);
+        navigator.mediaSession.setActionHandler('previoustrack', prevAyah);
+        navigator.mediaSession.setActionHandler('nexttrack', nextAyah);
+        navigator.mediaSession.setActionHandler('stop', stop);
+      } catch {
+        // Ignore on unsupported browsers
+      }
+    }
+  }, [surah, playingAyahIdx, reciter.name, isPlaying, resume, pause, prevAyah, nextAyah, stop]);
+
+  // Listen to native Android Lock Screen media notification buttons
+  useEffect(() => {
+    return listenNativeQuranMediaCommands((action) => {
+      if (action === 'toggle') togglePlayPause();
+      else if (action === 'next') nextAyah();
+      else if (action === 'prev') prevAyah();
+      else if (action === 'stop') stop();
+    });
+  }, [togglePlayPause, nextAyah, prevAyah, stop]);
 
   return {
     isPlaying,
