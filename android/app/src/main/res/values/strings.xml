@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مِشكاة</string>
+    <string name="title_activity_main">مِشكاة</string>
+    <string name="package_name">net.octasolutions.mishkah</string>
+    <string name="custom_url_scheme">net.octasolutions.mishkah</string>
+</resources>
