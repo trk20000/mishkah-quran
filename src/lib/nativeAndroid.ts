@@ -1,5 +1,5 @@
-import { Capacitor } from '@capacitor/core';
-import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import type { CityPreset } from '../types';
 import { computePrayerSchedule } from './prayer';
@@ -10,7 +10,23 @@ import {
 } from './adhanEngine';
 import { MUEZZINS } from '../data/muezzins';
 
-const ADHAN_CHANNEL_ID = 'mishkah_adhan_v1';
+interface NativeAdhanAlarm {
+  id: number;
+  triggerAtMs: number;
+  title: string;
+  body: string;
+  muezzinId: string;
+  isPreAlert: boolean;
+}
+
+interface MishkahAdhanPlugin {
+  scheduleAlarms(options: { alarms: NativeAdhanAlarm[] }): Promise<{ scheduled: number }>;
+  cancelAll(): Promise<void>;
+  stopAdhan(): Promise<void>;
+  testNativeAdhan(options: { muezzinId: string; title: string; body: string }): Promise<void>;
+}
+
+const MishkahAdhan = registerPlugin<MishkahAdhanPlugin>('MishkahAdhan');
 
 export function isNativeAndroid(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -25,26 +41,15 @@ export async function initNativeAndroidChrome(): Promise<void> {
   } catch {
     // Ignore if unavailable
   }
-
-  try {
-    await LocalNotifications.createChannel({
-      id: ADHAN_CHANNEL_ID,
-      name: 'تنبيهات الأذان ومواقيت الصلاة',
-      description: 'إشعارات وأصوات الأذان الدقيقة في أوقات الصلوات الخمس',
-      importance: 5,
-      visibility: 1,
-      vibration: true,
-      lights: true,
-      lightColor: '#0F4C3A',
-      sound: 'adhan_default.mp3',
-    });
-  } catch {
-    // Channel may already exist or not supported
-  }
 }
 
 export async function cancelNativeAdhanNotifications(): Promise<void> {
   if (!isNativeAndroid()) return;
+  try {
+    await MishkahAdhan.cancelAll();
+  } catch {
+    // Ignore
+  }
   try {
     const pending = await LocalNotifications.getPending();
     if (pending.notifications.length > 0) {
@@ -55,9 +60,19 @@ export async function cancelNativeAdhanNotifications(): Promise<void> {
   }
 }
 
+export async function stopNativeAdhanPlayback(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await MishkahAdhan.stopAdhan();
+  } catch {
+    // Ignore
+  }
+}
+
 /**
- * Schedules native Android AlarmManager-backed local notifications for today
- * and the next 3 days (works even when the phone is locked, offline, and app is closed).
+ * Schedules native Android AlarmManager exact alarms backed by our Foreground MediaPlayer Service
+ * (AdhanService). Plays the selected Muezzin's FULL Adhan uninterrupted even when pulling down
+ * the notification shade, locking the screen, or closing the app completely offline.
  */
 export async function syncNativeAdhanSchedule(
   city: CityPreset,
@@ -68,14 +83,17 @@ export async function syncNativeAdhanSchedule(
   await cancelNativeAdhanNotifications();
   if (!settings.enabled) return { scheduled: 0 };
 
-  const perm = await LocalNotifications.requestPermissions();
-  if (perm.display !== 'granted') return { scheduled: 0 };
+  try {
+    await LocalNotifications.requestPermissions();
+  } catch {
+    // Continue even if permission dialog already handled
+  }
 
   const muezzin = MUEZZINS.find((m) => m.id === settings.muezzinId) ?? MUEZZINS[0];
-  const notifications: LocalNotificationSchema[] = [];
+  const alarms: NativeAdhanAlarm[] = [];
   const nowMs = Date.now();
   const keys: ObligatoryPrayerKey[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
-  let nextId = 1001;
+  let nextId = 3001;
 
   for (let dayOffset = 0; dayOffset < 4; dayOffset++) {
     const targetDate = new Date(nowMs + dayOffset * 24 * 60 * 60 * 1000);
@@ -94,39 +112,34 @@ export async function syncNativeAdhanSchedule(
       const prayerAr = PRAYER_LABELS_AR[key];
 
       if (prayerDate.getTime() > nowMs + 5_000) {
-        notifications.push({
+        alarms.push({
           id: nextId++,
+          triggerAtMs: prayerDate.getTime(),
           title: `حان الآن موعد أذان ${prayerAr}`,
           body: `بصوت ${muezzin.name} — ${city.name}`,
-          channelId: ADHAN_CHANNEL_ID,
-          sound: 'adhan_default.mp3',
-          schedule: {
-            at: prayerDate,
-            allowWhileIdle: true,
-          },
+          muezzinId: muezzin.id,
+          isPreAlert: false,
         });
       }
 
       if (settings.preAlertMinutes > 0) {
         const preDate = new Date(prayerDate.getTime() - settings.preAlertMinutes * 60_000);
         if (preDate.getTime() > nowMs + 5_000) {
-          notifications.push({
+          alarms.push({
             id: nextId++,
+            triggerAtMs: preDate.getTime(),
             title: `اقترب موعد صلاة ${prayerAr}`,
             body: `متبقي ${settings.preAlertMinutes} دقائق على أذان ${prayerAr}`,
-            channelId: ADHAN_CHANNEL_ID,
-            schedule: {
-              at: preDate,
-              allowWhileIdle: true,
-            },
+            muezzinId: muezzin.id,
+            isPreAlert: true,
           });
         }
       }
     }
   }
 
-  if (notifications.length > 0) {
-    await LocalNotifications.schedule({ notifications });
+  if (alarms.length > 0) {
+    return await MishkahAdhan.scheduleAlarms({ alarms });
   }
-  return { scheduled: notifications.length };
+  return { scheduled: 0 };
 }

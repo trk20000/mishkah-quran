@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AdhanPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Ensure content stays cleanly inside system status bar & bottom navigation bar
