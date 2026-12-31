@@ -15,6 +15,7 @@ import {
   MoonStar,
   X,
   Share,
+  Smartphone,
 } from 'lucide-react';
 import type { NavTab, ThemeMode } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -215,6 +216,22 @@ export const Layout: React.FC<LayoutProps> = ({
         }}
       >
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-3">
+          {!isInstalled && (
+            <a
+              href="https://github.com/trk20000/mishkah-quran/releases/latest/download/mishkah-release.apk"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-md transition-transform hover:scale-[1.02]"
+              style={{
+                background: 'linear-gradient(135deg, var(--brand-primary) 0%, #156d53 100%)',
+                border: '1px solid rgba(233, 201, 130, 0.45)',
+              }}
+            >
+              <Smartphone className="w-4 h-4 text-amber-200" />
+              <span>تحميل تطبيق مِشكاة الرسمي لنظام Android (APK)</span>
+              <Download className="w-3.5 h-3.5 text-amber-200" />
+            </a>
+          )}
           <a
             href="https://octasolutions.net"
             target="_blank"
@@ -271,6 +288,16 @@ export const Layout: React.FC<LayoutProps> = ({
               لتثبيت التطبيق على الشاشة الرئيسية والعمل دون إنترنت كأنه تطبيق أصلي:
             </p>
             <div className="space-y-2.5 text-xs">
+              <a
+                href="https://github.com/trk20000/mishkah-quran/releases/latest/download/mishkah-release.apk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 shadow-md transition-opacity hover:opacity-95"
+                style={{ backgroundColor: 'var(--brand-primary)' }}
+              >
+                <Smartphone className="w-4 h-4 text-amber-200" />
+                <span>تحميل تطبيق Android الرسمي (APK)</span>
+              </a>
               <div className="p-3 rounded-xl space-y-1" style={{ backgroundColor: 'var(--bg-elevated)' }}>
                 <div className="font-bold flex items-center gap-1.5" style={{ color: 'var(--brand-primary)' }}>
                   <Share className="w-3.5 h-3.5" />

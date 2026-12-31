@@ -1,6 +1,9 @@
 node_modules/
 dist/
 release/
+signing/
+*.jks
+*.keystore
 *.zip
 *.apk
 .DS_Store
