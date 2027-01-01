@@ -173,19 +173,35 @@ public class AdhanPlugin extends Plugin {
     public void updatePrayerWidget(PluginCall call) {
         Context ctx = getContext();
         SharedPreferences prefs = ctx.getSharedPreferences(
-            PrayerWidgetProvider.PREFS_NAME,
+            PrayerWidgetRenderer.PREFS_NAME,
             Context.MODE_PRIVATE
         );
-        prefs.edit()
+        SharedPreferences.Editor ed = prefs.edit()
+            .putString("city", call.getString("city", "مِشكاة"))
             .putString("cityHijri", call.getString("cityHijri", "مِشكاة • مواقيت الصلاة"))
             .putString("nextPrayer", call.getString("nextPrayer", ""))
             .putString("fajr", call.getString("fajr", "--:--"))
             .putString("dhuhr", call.getString("dhuhr", "--:--"))
             .putString("asr", call.getString("asr", "--:--"))
             .putString("maghrib", call.getString("maghrib", "--:--"))
-            .putString("isha", call.getString("isha", "--:--"))
-            .apply();
-        PrayerWidgetProvider.refreshAllWidgets(ctx);
+            .putString("isha", call.getString("isha", "--:--"));
+
+        Long fajrMs = call.getLong("fajrMs");
+        Long dhuhrMs = call.getLong("dhuhrMs");
+        Long asrMs = call.getLong("asrMs");
+        Long maghribMs = call.getLong("maghribMs");
+        Long ishaMs = call.getLong("ishaMs");
+        Long nextFajrMs = call.getLong("nextFajrMs");
+
+        if (fajrMs != null) ed.putLong("fajrMs", fajrMs);
+        if (dhuhrMs != null) ed.putLong("dhuhrMs", dhuhrMs);
+        if (asrMs != null) ed.putLong("asrMs", asrMs);
+        if (maghribMs != null) ed.putLong("maghribMs", maghribMs);
+        if (ishaMs != null) ed.putLong("ishaMs", ishaMs);
+        if (nextFajrMs != null) ed.putLong("nextFajrMs", nextFajrMs);
+
+        ed.apply();
+        PrayerWidgetRenderer.refreshAllWidgetTypes(ctx);
         call.resolve();
     }
 

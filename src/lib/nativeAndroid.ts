@@ -27,6 +27,7 @@ interface MishkahAdhanPlugin {
   updateQuranPlayback(options: { surah: string; reciter: string; isPlaying: boolean }): Promise<void>;
   stopQuranService(): Promise<void>;
   updatePrayerWidget(options: {
+    city: string;
     cityHijri: string;
     nextPrayer: string;
     fajr: string;
@@ -34,6 +35,12 @@ interface MishkahAdhanPlugin {
     asr: string;
     maghrib: string;
     isha: string;
+    fajrMs: number;
+    dhuhrMs: number;
+    asrMs: number;
+    maghribMs: number;
+    ishaMs: number;
+    nextFajrMs: number;
   }): Promise<void>;
   setPrayerLockBar(options: { enabled: boolean; title: string; body: string }): Promise<void>;
   addListener(
@@ -131,11 +138,14 @@ export async function syncNativePrayerWidgetAndLockBar(
   if (!isNativeAndroid()) return;
   const now = new Date();
   const s = computePrayerSchedule(city.lat, city.lng, city.method, now);
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const tomorrowSchedule = computePrayerSchedule(city.lat, city.lng, city.method, tomorrow);
   const hijri = getHijriDateArabic(now);
   const nextTimeStr = s.nextPrayerTime ? formatTimeArabic(s.nextPrayerTime) : '';
 
   try {
     await MishkahAdhan.updatePrayerWidget({
+      city: city.name,
       cityHijri: `${city.name} • ${hijri}`,
       nextPrayer: `الصلاة القادمة: ${s.nextPrayer} (${nextTimeStr})`,
       fajr: formatTimeArabic(s.fajr),
@@ -143,6 +153,12 @@ export async function syncNativePrayerWidgetAndLockBar(
       asr: formatTimeArabic(s.asr),
       maghrib: formatTimeArabic(s.maghrib),
       isha: formatTimeArabic(s.isha),
+      fajrMs: s.fajr.getTime(),
+      dhuhrMs: s.dhuhr.getTime(),
+      asrMs: s.asr.getTime(),
+      maghribMs: s.maghrib.getTime(),
+      ishaMs: s.isha.getTime(),
+      nextFajrMs: tomorrowSchedule.fajr.getTime(),
     });
   } catch {
     // Ignore
