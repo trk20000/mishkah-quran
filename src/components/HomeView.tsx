@@ -81,13 +81,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   ramadanMode,
 }) => {
   const [now, setNow] = useState(() => new Date());
-  const [listenSurahNum, setListenSurahNum] = useState<number>(
-    quranAudio.surah?.number ?? lastRead.surahNumber
+  const [listenSurahNum, setListenSurahNum] = useState<number | null>(
+    quranAudio.isActive && quranAudio.surah ? quranAudio.surah.number : null
   );
   const [startAyahNum, setStartAyahNum] = useState<number>(
-    quranAudio.playingAyahIdx !== null ? quranAudio.playingAyahIdx + 1 : lastRead.ayahNumberInSurah
+    quranAudio.isActive && quranAudio.playingAyahIdx !== null ? quranAudio.playingAyahIdx + 1 : 1
   );
   const [customStartDirty, setCustomStartDirty] = useState(false);
+  const wasAudioActiveRef = useRef(quranAudio.isActive);
   const [quickAyahQuery, setQuickAyahQuery] = useState('');
   const [showQuickAyahSearch, setShowQuickAyahSearch] = useState(false);
   const [surahMenuOpen, setSurahMenuOpen] = useState(false);
@@ -130,17 +131,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
     });
   }, [quran, surahSearchQuery]);
 
-  // Keep Home player's Surah & Ayah inputs synced as recitation advances across ayahs
+  // Keep Home player's Surah & Ayah inputs synced while active, and reset cleanly when stopped/finished
   useEffect(() => {
     if (quranAudio.isActive && quranAudio.surah && quranAudio.playingAyahIdx !== null) {
       setListenSurahNum(quranAudio.surah.number);
       setStartAyahNum(quranAudio.playingAyahIdx + 1);
       setCustomStartDirty(false);
+    } else if (wasAudioActiveRef.current && !quranAudio.isActive) {
+      // Audio stopped or finished: reset cleanly to default state (no leftover ayah/surah)
+      setListenSurahNum(null);
+      setStartAyahNum(1);
+      setCustomStartDirty(false);
     }
+    wasAudioActiveRef.current = quranAudio.isActive;
   }, [quranAudio.isActive, quranAudio.surah?.number, quranAudio.playingAyahIdx]);
 
   const selectedListenSurah =
-    quran?.surahs.find((s) => s.number === listenSurahNum) ?? quran?.surahs[0];
+    listenSurahNum !== null
+      ? quran?.surahs.find((s) => s.number === listenSurahNum) ?? null
+      : null;
 
   const quickAyahMatches = React.useMemo(() => {
     if (!quran || quickAyahQuery.trim().length < 2) return [];
@@ -325,7 +334,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span className="truncate">
                   {selectedListenSurah
                     ? `${toArabicDigits(selectedListenSurah.number)}. ${selectedListenSurah.name}`
-                    : 'اختر السورة'}
+                    : 'المصحف الكامل'}
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform ${
@@ -374,6 +383,36 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
 
                   <div className="max-h-64 overflow-y-auto p-1 space-y-0.5">
+                    {!surahSearchQuery.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setListenSurahNum(null);
+                          setStartAyahNum(1);
+                          setCustomStartDirty(false);
+                          setSurahMenuOpen(false);
+                          setSurahSearchQuery('');
+                          if (quranAudio.isActive && quran?.surahs[0]) {
+                            quranAudio.playAyah(quran.surahs[0], 0, true);
+                          }
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-right text-xs font-bold cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: listenSurahNum === null ? 'var(--brand-primary)' : 'transparent',
+                          color: listenSurahNum === null ? '#fff' : 'var(--brand-primary)',
+                        }}
+                      >
+                        <span>المصحف الكامل (تلاوة متصلة)</span>
+                        <span
+                          className="text-[10px] font-normal shrink-0"
+                          style={{
+                            color: listenSurahNum === null ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)',
+                          }}
+                        >
+                          ١١٤ سورة
+                        </span>
+                      </button>
+                    )}
                     {filteredListenSurahs.length === 0 ? (
                       <div
                         className="py-5 text-center text-xs"
@@ -425,35 +464,37 @@ export const HomeView: React.FC<HomeViewProps> = ({
               )}
             </div>
 
-            <div
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
-              <label htmlFor="home-start-ayah" className="font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                من آية:
-              </label>
-              <input
-                id="home-start-ayah"
-                type="number"
-                min={1}
-                max={selectedListenSurah?.ayahs.length ?? 286}
-                value={startAyahNum}
-                onChange={(e) => {
-                  const max = selectedListenSurah?.ayahs.length ?? 286;
-                  const val = Math.max(1, Math.min(max, Number(e.target.value) || 1));
-                  setStartAyahNum(val);
-                  setCustomStartDirty(true);
+            {selectedListenSurah && (
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-subtle)',
                 }}
-                className="w-14 text-center font-bold bg-transparent outline-none"
-                style={{ color: 'var(--brand-primary)' }}
-              />
-              <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                / {toArabicDigits(selectedListenSurah?.ayahs.length ?? 7)}
-              </span>
-            </div>
+              >
+                <label htmlFor="home-start-ayah" className="font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                  من آية:
+                </label>
+                <input
+                  id="home-start-ayah"
+                  type="number"
+                  min={1}
+                  max={selectedListenSurah.ayahs.length}
+                  value={startAyahNum}
+                  onChange={(e) => {
+                    const max = selectedListenSurah.ayahs.length;
+                    const val = Math.max(1, Math.min(max, Number(e.target.value) || 1));
+                    setStartAyahNum(val);
+                    setCustomStartDirty(true);
+                  }}
+                  className="w-14 text-center font-bold bg-transparent outline-none"
+                  style={{ color: 'var(--brand-primary)' }}
+                />
+                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  / {toArabicDigits(selectedListenSurah.ayahs.length)}
+                </span>
+              </div>
+            )}
 
             <select
               aria-label="اختيار القارئ في الصفحة الرئيسية"
@@ -564,8 +605,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={() => {
-                  const chosen = selectedListenSurah;
-                  const targetIdx = Math.max(0, Math.min((chosen?.ayahs.length ?? 1) - 1, startAyahNum - 1));
+                  const chosen = selectedListenSurah ?? quran?.surahs[0] ?? null;
+                  const targetIdx =
+                    selectedListenSurah
+                      ? Math.max(0, Math.min(selectedListenSurah.ayahs.length - 1, startAyahNum - 1))
+                      : 0;
                   if (quranAudio.isPlaying) {
                     quranAudio.pause();
                   } else if (
@@ -588,15 +632,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {quranAudio.isPlaying
                     ? 'إيقاف مؤقت'
                     : quranAudio.isActive && !customStartDirty
-                      ? `متابعة (آية ${toArabicDigits((quranAudio.playingAyahIdx ?? 0) + 1)})`
-                      : startAyahNum > 1
+                      ? 'متابعة'
+                      : customStartDirty && selectedListenSurah && startAyahNum > 1
                         ? `استماع من آية ${toArabicDigits(startAyahNum)}`
-                        : 'استماع الآن'}
+                        : 'تشغيل التلاوة'}
                 </span>
               </button>
 
               <button
-                onClick={quranAudio.stop}
+                onClick={() => {
+                  quranAudio.stop();
+                  setListenSurahNum(null);
+                  setStartAyahNum(1);
+                  setCustomStartDirty(false);
+                }}
                 disabled={!quranAudio.isActive}
                 className="px-3 py-2 rounded-xl text-xs font-bold text-white bg-red-600 inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
               >
@@ -653,8 +702,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   } else {
                     setCustomStartDirty(false);
                     onOpenNightMode(
-                      selectedListenSurah?.number ?? listenSurahNum,
-                      Math.max(0, startAyahNum - 1)
+                      selectedListenSurah?.number ?? 1,
+                      selectedListenSurah ? Math.max(0, startAyahNum - 1) : 0
                     );
                   }
                 }}
