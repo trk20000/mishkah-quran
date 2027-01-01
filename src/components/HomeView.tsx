@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Compass,
@@ -19,6 +19,8 @@ import {
   SkipForward,
   SkipBack,
   MoonStar,
+  ChevronDown,
+  X,
 } from 'lucide-react';
 import type { CityPreset, HifzCard, KhatmahState, NavTab, QuranData } from '../types';
 import { RECITERS } from '../data/reciters';
@@ -88,6 +90,45 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [customStartDirty, setCustomStartDirty] = useState(false);
   const [quickAyahQuery, setQuickAyahQuery] = useState('');
   const [showQuickAyahSearch, setShowQuickAyahSearch] = useState(false);
+  const [surahMenuOpen, setSurahMenuOpen] = useState(false);
+  const [surahSearchQuery, setSurahSearchQuery] = useState('');
+  const surahMenuRef = useRef<HTMLDivElement | null>(null);
+  const surahSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!surahMenuOpen) return;
+    const t = setTimeout(() => surahSearchInputRef.current?.focus(), 40);
+    const onDown = (e: MouseEvent) => {
+      if (surahMenuRef.current && !surahMenuRef.current.contains(e.target as Node)) {
+        setSurahMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSurahMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [surahMenuOpen]);
+
+  const filteredListenSurahs = React.useMemo(() => {
+    const list = quran?.surahs ?? [];
+    const q = surahSearchQuery.trim();
+    if (!q) return list;
+    const normQ = normalizeArabic(q);
+    return list.filter((s) => {
+      const normName = normalizeArabic(s.name);
+      return (
+        normName.includes(normQ) ||
+        String(s.number).includes(q) ||
+        toArabicDigits(s.number).includes(q)
+      );
+    });
+  }, [quran, surahSearchQuery]);
 
   // Keep Home player's Surah & Ayah inputs synced as recitation advances across ayahs
   useEffect(() => {
@@ -267,33 +308,122 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="اختيار السورة للاستماع"
-              value={listenSurahNum}
-              onChange={(e) => {
-                const num = Number(e.target.value);
-                setListenSurahNum(num);
-                setStartAyahNum(1);
-                setCustomStartDirty(true);
-                const target = quran?.surahs.find((s) => s.number === num);
-                if (target && quranAudio.isActive) {
-                  quranAudio.playAyah(target, 0, true);
-                  setCustomStartDirty(false);
-                }
-              }}
-              className="px-3 py-2 rounded-xl border text-xs font-bold"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {quran?.surahs.map((s) => (
-                <option key={s.number} value={s.number}>
-                  {toArabicDigits(s.number)}. {s.name}
-                </option>
-              ))}
-            </select>
+            {/* Searchable Surah Selector */}
+            <div ref={surahMenuRef} className="relative">
+              <button
+                type="button"
+                aria-label="اختيار السورة للاستماع"
+                aria-expanded={surahMenuOpen}
+                onClick={() => setSurahMenuOpen((v) => !v)}
+                className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer min-w-[155px]"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: surahMenuOpen ? 'var(--brand-primary)' : 'var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <span className="truncate">
+                  {selectedListenSurah
+                    ? `${toArabicDigits(selectedListenSurah.number)}. ${selectedListenSurah.name}`
+                    : 'اختر السورة'}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                    surahMenuOpen ? 'rotate-180' : ''
+                  }`}
+                  style={{ color: 'var(--text-muted)' }}
+                />
+              </button>
+
+              {surahMenuOpen && (
+                <div
+                  className="absolute right-0 mt-1.5 w-64 sm:w-72 rounded-2xl border shadow-2xl z-40 overflow-hidden"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                  }}
+                >
+                  <div
+                    className="p-2 border-b flex items-center gap-1.5"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--bg-elevated)',
+                    }}
+                  >
+                    <Search className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                    <input
+                      ref={surahSearchInputRef}
+                      type="text"
+                      value={surahSearchQuery}
+                      onChange={(e) => setSurahSearchQuery(e.target.value)}
+                      placeholder="ابحث باسم السورة أو رقمها..."
+                      className="w-full text-xs bg-transparent outline-none py-1"
+                      style={{ color: 'var(--text-primary)' }}
+                    />
+                    {surahSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSurahSearchQuery('')}
+                        className="p-0.5 rounded cursor-pointer"
+                        style={{ color: 'var(--text-muted)' }}
+                        aria-label="مسح البحث"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-64 overflow-y-auto p-1 space-y-0.5">
+                    {filteredListenSurahs.length === 0 ? (
+                      <div
+                        className="py-5 text-center text-xs"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        لا توجد سورة مطابقة للبحث
+                      </div>
+                    ) : (
+                      filteredListenSurahs.map((s) => {
+                        const selected = s.number === listenSurahNum;
+                        return (
+                          <button
+                            key={s.number}
+                            type="button"
+                            onClick={() => {
+                              setListenSurahNum(s.number);
+                              setStartAyahNum(1);
+                              setCustomStartDirty(true);
+                              setSurahMenuOpen(false);
+                              setSurahSearchQuery('');
+                              if (quranAudio.isActive) {
+                                quranAudio.playAyah(s, 0, true);
+                                setCustomStartDirty(false);
+                              }
+                            }}
+                            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-right text-xs font-bold cursor-pointer transition-colors"
+                            style={{
+                              backgroundColor: selected ? 'var(--brand-primary)' : 'transparent',
+                              color: selected ? '#fff' : 'var(--text-primary)',
+                            }}
+                          >
+                            <span>
+                              {toArabicDigits(s.number)}. {s.name}
+                            </span>
+                            <span
+                              className="text-[10px] font-normal shrink-0"
+                              style={{
+                                color: selected ? 'rgba(255,255,255,0.85)' : 'var(--text-muted)',
+                              }}
+                            >
+                              {toArabicDigits(s.ayahs.length)} آية
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs"

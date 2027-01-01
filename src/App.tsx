@@ -484,6 +484,9 @@ export function App() {
 
       {activeTab === 'adhkar' && (
         <AdhkarRuqyahView
+          surahs={quran?.surahs ?? []}
+          defaultReciterId={reciterId}
+          onStopMainAudio={() => quranAudio.stop()}
           adhkarProgress={adhkarProgress}
           onUpdateAdhkarProgress={(next) => {
             setAdhkarProgress(next);

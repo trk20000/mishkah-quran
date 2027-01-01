@@ -13,8 +13,13 @@ import { ADHKAR_CATEGORIES, ADHKAR_DATA } from '../data/adhkar';
 import { RUQYAH_DATA } from '../data/ruqyah';
 import { DUA_CATEGORIES, DUAS_DATA } from '../data/duas';
 import { toArabicDigits } from '../lib/arabic';
+import type { Surah } from '../types';
+import { RuqyahAudioPlayer } from './RuqyahAudioPlayer';
 
 interface AdhkarRuqyahViewProps {
+  surahs: Surah[];
+  defaultReciterId: string;
+  onStopMainAudio?: () => void;
   adhkarProgress: Record<string, number>;
   onUpdateAdhkarProgress: (next: Record<string, number>) => void;
   tasbih: { count: number; total: number };
@@ -32,6 +37,9 @@ const TASBIH_PHRASES = [
 ];
 
 export const AdhkarRuqyahView: React.FC<AdhkarRuqyahViewProps> = ({
+  surahs,
+  defaultReciterId,
+  onStopMainAudio,
   adhkarProgress,
   onUpdateAdhkarProgress,
   tasbih,
@@ -222,6 +230,12 @@ export const AdhkarRuqyahView: React.FC<AdhkarRuqyahViewProps> = ({
       {/* SECTION 2: RUQYAH SHARI'AH */}
       {section === 'ruqyah' && (
         <div className="space-y-4">
+          <RuqyahAudioPlayer
+            surahs={surahs}
+            defaultReciterId={defaultReciterId}
+            onBeforePlay={onStopMainAudio}
+          />
+
           <div className="mishkah-card p-4 text-xs leading-relaxed" style={{ backgroundColor: 'var(--accent-gold-soft)' }}>
             <strong>تنبيه مهم: </strong>
             الرقية الشرعية من القرآن الكريم والأدعية النبوية الصحيحة يُقرأ بها بيقين وتوكل على الله الشافي، مع الأخذ بالأسباب الطبية المشروعة.
