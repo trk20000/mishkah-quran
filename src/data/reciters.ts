@@ -64,6 +64,22 @@ export const RECITERS: Reciter[] = [
     everyAyahFolder: 'Abdul_Basit_Mujawwad_128kbps',
   },
   {
+    id: 'ar.mahmoudalialbanna',
+    name: 'محمود علي البنا — مرتّل',
+    style: 'مرتّل — تلاوة مصرية أصيلة',
+    bitrate: 32,
+    islamicNetworkId: '',
+    everyAyahFolder: 'mahmoud_ali_al_banna_32kbps',
+  },
+  {
+    id: 'ar.mustafaismail',
+    name: 'مصطفى إسماعيل — مرتّل',
+    style: 'مرتّل — صوت عذب وخاشع',
+    bitrate: 48,
+    islamicNetworkId: '',
+    everyAyahFolder: 'Mustafa_Ismail_48kbps',
+  },
+  {
     id: 'ar.mahermuaiqly',
     name: 'ماهر المعيقلي — مرتّل',
     style: 'مرتّل — الحرم المكي',
@@ -96,7 +112,7 @@ export function getAyahAudioUrl(
   ayahInSurah: number,
   useFallback = false
 ): string {
-  if (useFallback) {
+  if (useFallback || !reciter.islamicNetworkId) {
     const s = String(surahNumber).padStart(3, '0');
     const a = String(ayahInSurah).padStart(3, '0');
     return `https://everyayah.com/data/${reciter.everyAyahFolder}/${s}${a}.mp3`;
