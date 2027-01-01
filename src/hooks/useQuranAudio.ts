@@ -46,7 +46,8 @@ interface PreloadedEntry {
 
 export function useQuranAudio(
   reciter: Reciter,
-  onAyahChanged?: (surahNumber: number, ayahNumberInSurah: number) => void
+  onAyahChanged?: (surahNumber: number, ayahNumberInSurah: number) => void,
+  allSurahs?: Surah[]
 ): QuranAudioController {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
@@ -76,6 +77,7 @@ export function useQuranAudio(
     shadowingMode,
     playbackRate,
     reciter,
+    allSurahs,
   });
   stateRef.current = {
     surah,
@@ -86,6 +88,7 @@ export function useQuranAudio(
     shadowingMode,
     playbackRate,
     reciter,
+    allSurahs,
   };
 
   const clearTimers = () => {
@@ -257,8 +260,14 @@ export function useQuranAudio(
       try {
         await audio.play();
         setIsPlaying(true);
-        // Immediately preload the next ayah in background!
-        preloadNextAyah(targetSurah, idx + 1);
+        // Immediately preload the next ayah (or Ayah 1 of the next Surah) in background!
+        if (idx + 1 < targetSurah.ayahs.length) {
+          preloadNextAyah(targetSurah, idx + 1);
+        } else if (stateRef.current.allSurahs && stateRef.current.allSurahs.length > 0) {
+          const nextNum = targetSurah.number >= 114 ? 1 : targetSurah.number + 1;
+          const nextSurah = stateRef.current.allSurahs.find((s) => s.number === nextNum);
+          if (nextSurah) preloadNextAyah(nextSurah, 0);
+        }
       } catch {
         if (!usedPreload && !activeObjectUrlRef.current) {
           const fallback = getAyahAudioUrl(
@@ -319,6 +328,16 @@ export function useQuranAudio(
           audio.play().catch(() => {});
         } else if (st.playingAyahIdx! + 1 < st.surah!.ayahs.length) {
           playAyah(st.surah!, st.playingAyahIdx! + 1, true);
+        } else if (st.allSurahs && st.allSurahs.length > 0) {
+          // Seamless auto-continuation to the next Surah (wraps 114 -> 1 for sleep-timer Night Mode)
+          const nextNum = st.surah!.number >= 114 ? 1 : st.surah!.number + 1;
+          const nextSurah = st.allSurahs.find((s) => s.number === nextNum);
+          if (nextSurah) {
+            playAyah(nextSurah, 0, true);
+          } else {
+            setIsPlaying(false);
+            setPlayingAyahIdx(null);
+          }
         } else {
           setIsPlaying(false);
           setPlayingAyahIdx(null);

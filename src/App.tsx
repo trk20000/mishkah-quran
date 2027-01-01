@@ -82,7 +82,8 @@ export function App() {
     storage.setLastRead(next);
   }, []);
 
-  const quranAudio = useQuranAudio(activeReciter, handleUpdateLastRead);
+  const [quran, setQuran] = useState<QuranData | null>(null);
+  const quranAudio = useQuranAudio(activeReciter, handleUpdateLastRead, quran?.surahs);
 
   const handleOpenNightMode = (preferredSurahNumber?: number, preferredAyahIndex?: number) => {
     setNightModeOpen(true);
@@ -111,7 +112,6 @@ export function App() {
     quranAudio.playAyah(targetSurah, targetIdx, true);
   };
 
-  const [quran, setQuran] = useState<QuranData | null>(null);
   const [tafsir, setTafsir] = useState<Record<number, string> | null>(null);
   const [tafsirJalalayn, setTafsirJalalayn] = useState<Record<number, string> | null>(null);
   const [readerTarget, setReaderTarget] = useState<{ surah: number; ayah?: number }>({
