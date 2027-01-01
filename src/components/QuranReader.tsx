@@ -27,6 +27,7 @@ import {
   Minus,
   Compass,
   MoonStar,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { Ayah, Bookmark, QuranData, Reciter, Surah, TajweedFilter } from '../types';
 import { RECITERS } from '../data/reciters';
@@ -101,6 +102,8 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
   const [hifzMask, setHifzMask] = useState(false);
   const [revealedAyahs, setRevealedAyahs] = useState<Record<number, boolean>>({});
   const [activeAyah, setActiveAyah] = useState<Ayah | null>(null);
+  const [sheetTab, setSheetTab] = useState<'tafsir' | 'insights' | 'actions'>('tafsir');
+  const [showMobileTools, setShowMobileTools] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showMobileIndex, setShowMobileIndex] = useState(false);
 
@@ -127,6 +130,8 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
   useEffect(() => {
     setSelectedSurahNum(initialSurah);
     setJumpAyahInput(initialAyah ?? 1);
+    // Never auto-open Tafsir sheet when switching surahs or opening Mushaf
+    setActiveAyah(null);
   }, [initialSurah, initialAyah]);
 
   useEffect(() => {
@@ -136,10 +141,9 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
   }, [isPlayingThisSurah, playingAyahIdx]);
 
   useEffect(() => {
-    if (initialAyah && currentSurah) {
+    if (initialAyah && initialAyah > 1 && currentSurah) {
       const target = currentSurah.ayahs.find((a) => a.numberInSurah === initialAyah);
       if (target) {
-        setActiveAyah(target);
         setTimeout(() => {
           document.getElementById(`ayah-${target.number}`)?.scrollIntoView({
             behavior: 'smooth',
@@ -273,9 +277,53 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Top Controls Bar */}
-      <div className="mishkah-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-3 sm:space-y-4 min-w-0 max-w-full">
+      {/* Compact Mobile-First Mushaf Bar (< lg) to maximize Ayah reading space */}
+      <div className="lg:hidden mishkah-card p-2.5 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setShowMobileIndex((v) => !v)}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer shrink-0"
+          style={{
+            backgroundColor: showMobileIndex ? 'var(--brand-primary)' : 'var(--bg-elevated)',
+            color: showMobileIndex ? '#fff' : 'var(--text-primary)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          <span>{currentSurah.name}</span>
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={togglePlayPause}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-white cursor-pointer"
+            style={{ backgroundColor: 'var(--brand-primary)' }}
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? 'إيقاف' : 'استماع'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowMobileTools((v) => !v)}
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold border cursor-pointer"
+            style={{
+              backgroundColor: showMobileTools ? 'var(--brand-soft)' : 'var(--bg-elevated)',
+              borderColor: showMobileTools ? 'var(--brand-primary)' : 'var(--border-subtle)',
+              color: showMobileTools ? 'var(--brand-primary)' : 'var(--text-primary)',
+            }}
+            aria-label="أدوات المصحف والصوت"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>أدوات</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Top Controls Bar (always visible on Desktop, collapsible on Mobile) */}
+      <div className={`${showMobileTools ? 'flex' : 'hidden'} lg:flex mishkah-card p-3.5 flex-wrap items-center justify-between gap-3`}>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowMobileIndex(!showMobileIndex)}
@@ -549,12 +597,12 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
       )}
 
       {/* Main Split Grid: Surah Index + Mushaf Canvas */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start min-w-0">
         {/* Surah Index Sidebar */}
         <aside
           className={`${
             showMobileIndex ? 'block' : 'hidden'
-          } lg:block lg:col-span-3 mishkah-card p-3 space-y-3 lg:sticky lg:top-20`}
+          } lg:block lg:col-span-3 mishkah-card p-3 space-y-3 lg:sticky lg:top-20 min-w-0`}
         >
           <input
             type="text"
@@ -613,11 +661,11 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
         </aside>
 
         {/* Mushaf Reading Canvas */}
-        <section className="lg:col-span-9 space-y-4">
-          {/* Audio & Offline Download Bar */}
-          <div className="mishkah-card p-4 space-y-3">
+        <section className="lg:col-span-9 space-y-4 min-w-0">
+          {/* Audio & Offline Download Bar (collapsible on mobile for clean reading) */}
+          <div className={`${showMobileTools ? 'block' : 'hidden'} lg:block mishkah-card p-4 space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
                 <Volume2 className="w-4 h-4 shrink-0" style={{ color: 'var(--brand-primary)' }} />
                 <select
                   aria-label="اختيار القارئ"
@@ -626,7 +674,7 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
                     onReciterChange(e.target.value);
                     quranAudio.stop();
                   }}
-                  className="flex-1 px-3 py-1.5 rounded-xl border text-xs font-semibold"
+                  className="flex-1 min-w-0 w-full px-3 py-1.5 rounded-xl border text-xs font-semibold"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
                     borderColor: 'var(--border-subtle)',
@@ -932,9 +980,9 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
             </div>
           ) : (
           /* Ornamental Surah Header */
-          <div className="mishkah-card mishkah-ornament-border p-6 sm:p-8 space-y-6">
-            <div className="text-center space-y-2 pb-4 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-              <h2 className="font-amiri text-3xl sm:text-4xl font-bold" style={{ color: 'var(--brand-primary)' }}>
+          <div className="mishkah-card mishkah-ornament-border p-3.5 sm:p-7 space-y-4 sm:space-y-6 min-w-0">
+            <div className="text-center space-y-1.5 pb-3.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+              <h2 className="font-amiri text-2xl sm:text-4xl font-bold" style={{ color: 'var(--brand-primary)' }}>
                 {currentSurah.name}
               </h2>
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -945,22 +993,21 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
 
               {/* Basmalah for all surahs except Surah 1 (included in Ayah 1) and Surah 9 */}
               {currentSurah.number !== 1 && currentSurah.number !== 9 && (
-                <p className="font-quran text-2xl sm:text-3xl pt-4" style={{ color: 'var(--accent-gold)' }}>
+                <p className="font-quran text-2xl sm:text-3xl pt-2.5" style={{ color: 'var(--accent-gold)' }}>
                   بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
                 </p>
               )}
+              <p className="text-[11px] pt-1" style={{ color: 'var(--text-muted)' }}>
+                اضغط على أي آية لعرض التفسير وأسباب النزول والأحاديث أسفل الشاشة
+              </p>
             </div>
 
-            {/* Ayahs List */}
-            <div className="space-y-4">
+            {/* Ayahs List — clean, spacious, zero inline clutter */}
+            <div className="space-y-3">
               {currentSurah.ayahs.map((ayah, idx) => {
                 const isCurrentlyPlaying = playingAyahIdx === idx;
                 const isSelected = activeAyah?.number === ayah.number;
                 const isBookmarked = bookmarks.some((b) => b.globalAyah === ayah.number);
-                const mutashabihat = findMutashabihatForAyah(ayah.number);
-                const asbab = getAsbabForAyah(currentSurah.number, ayah.numberInSurah);
-                const hadiths = getHadithsForAyah(currentSurah.number, ayah.numberInSurah);
-                const lataif = getLataifForAyah(currentSurah.number, ayah.numberInSurah);
                 const isMasked = hifzMask && !revealedAyahs[ayah.number];
                 const displayText = cleanAyahText(currentSurah.number, ayah);
                 const segments = segmentAyahForTajweed(displayText, tajweedFilter);
@@ -973,10 +1020,11 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
                       if (hifzMask && isMasked) {
                         setRevealedAyahs((prev) => ({ ...prev, [ayah.number]: true }));
                       }
-                      setActiveAyah(ayah);
+                      setActiveAyah(isSelected ? null : ayah);
+                      setSheetTab('tafsir');
                       onUpdateLastRead(currentSurah.number, ayah.numberInSurah);
                     }}
-                    className="p-4 rounded-2xl transition-all cursor-pointer border"
+                    className="p-3 sm:p-4 rounded-2xl transition-all cursor-pointer border min-w-0"
                     style={{
                       backgroundColor: isCurrentlyPlaying
                         ? 'var(--brand-soft)'
@@ -992,7 +1040,7 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
                   >
                     {/* Ayah Text */}
                     <div
-                      className={`font-quran leading-[2.45] text-right transition-all ${
+                      className={`font-quran leading-[2.35] text-right break-words transition-all ${
                         isMasked ? 'blur-md select-none opacity-40 hover:opacity-70' : ''
                       }`}
                       style={{ fontSize: `${fontSize}px` }}
@@ -1006,7 +1054,7 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
                         </span>
                       ))}{' '}
                       <span
-                        className="inline-block font-sans text-sm px-2 py-0.5 rounded-full align-middle mx-1"
+                        className="inline-block font-sans text-xs sm:text-sm px-2 py-0.5 rounded-full align-middle mx-1"
                         style={{
                           backgroundColor: 'var(--accent-gold-soft)',
                           color: 'var(--accent-gold)',
@@ -1027,69 +1075,26 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
                       )}
                     </div>
 
-                    {/* Ayah Meta & Quick Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <div className="flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
-                        <span>صفحة {toArabicDigits(ayah.page)}</span>
+                    {/* Minimal Ayah Footer */}
+                    <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t text-[11px]" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <div className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
+                        <span>ص {toArabicDigits(ayah.page)}</span>
                         <span>•</span>
-                        <span>الجزء {toArabicDigits(ayah.juz)}</span>
-                        {mutashabihat.length > 0 && (
-                          <span
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold"
-                            style={{
-                              backgroundColor: 'var(--accent-gold-soft)',
-                              color: 'var(--accent-gold)',
-                            }}
-                          >
-                            <AlertTriangle className="w-3 h-3" />
-                            متشابهات
-                          </span>
-                        )}
-                        {asbab.length > 0 && (
-                          <span
-                            className="px-2 py-0.5 rounded-full font-semibold"
-                            style={{
-                              backgroundColor: 'var(--accent-gold-soft)',
-                              color: 'var(--accent-gold)',
-                            }}
-                          >
-                            سبب نزول
-                          </span>
-                        )}
-                        {hadiths.length > 0 && (
-                          <span
-                            className="px-2 py-0.5 rounded-full font-semibold"
-                            style={{
-                              backgroundColor: 'var(--brand-soft)',
-                              color: 'var(--brand-primary)',
-                            }}
-                          >
-                            حديث صحيح
-                          </span>
-                        )}
-                        {lataif.length > 0 && (
-                          <span
-                            className="px-2 py-0.5 rounded-full font-semibold"
-                            style={{
-                              backgroundColor: 'var(--brand-soft)',
-                              color: 'var(--brand-primary)',
-                            }}
-                          >
-                            لماذا هنا؟
-                          </span>
-                        )}
+                        <span>ج {toArabicDigits(ayah.juz)}</span>
                       </div>
 
                       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                         <button
+                          type="button"
                           onClick={() => playAyahAtIndex(idx, true)}
                           className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
                           style={{ color: 'var(--brand-primary)' }}
                           title="استماع لهذه الآية"
                         >
-                          <Play className="w-4 h-4" />
+                          <Play className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() =>
                             onToggleBookmark({
                               surahNumber: currentSurah.number,
@@ -1104,132 +1109,26 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
                           title="حفظ علامة"
                         >
                           <BookmarkIcon
-                            className="w-4 h-4"
+                            className="w-3.5 h-3.5"
                             fill={isBookmarked ? 'currentColor' : 'none'}
                           />
                         </button>
                         <button
-                          onClick={() =>
-                            onAddToHifz(currentSurah.number, currentSurah.name, ayah.numberInSurah)
-                          }
-                          className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
-                          style={{ color: 'var(--text-muted)' }}
-                          title="إضافة للمراجعة الذكية FSRS"
+                          type="button"
+                          onClick={() => {
+                            setActiveAyah(ayah);
+                            setSheetTab('tafsir');
+                          }}
+                          className="px-2 py-1 rounded-lg font-bold cursor-pointer"
+                          style={{
+                            backgroundColor: isSelected ? 'var(--brand-primary)' : 'var(--brand-soft)',
+                            color: isSelected ? '#fff' : 'var(--brand-primary)',
+                          }}
                         >
-                          <Sparkles className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleCopyAyah(currentSurah, ayah)}
-                          className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
-                          style={{ color: 'var(--text-muted)' }}
-                          title="نسخ الآية"
-                        >
-                          {copiedId === ayah.number ? (
-                            <Check className="w-4 h-4 text-emerald-600" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
+                          التفسير
                         </button>
                       </div>
                     </div>
-
-                    {/* Expanded Comparative Tafsir, Asbab al-Nuzul, Hadiths, Lataif & Mutashabihat */}
-                    {isSelected && (
-                      <div className="mt-3 space-y-2.5 pt-3 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                          {tafsir && tafsir[ayah.number] && (
-                            <div
-                              className="p-3.5 rounded-xl text-sm leading-relaxed"
-                              style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
-                            >
-                              <strong className="block text-xs mb-1" style={{ color: 'var(--brand-primary)' }}>
-                                التفسير الميسر:
-                              </strong>
-                              {tafsir[ayah.number]}
-                            </div>
-                          )}
-                          {tafsirJalalayn && tafsirJalalayn[ayah.number] && (
-                            <div
-                              className="p-3.5 rounded-xl text-sm leading-relaxed"
-                              style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}
-                            >
-                              <strong className="block text-xs mb-1" style={{ color: 'var(--accent-gold)' }}>
-                                تفسير الجلالين:
-                              </strong>
-                              {tafsirJalalayn[ayah.number]}
-                            </div>
-                          )}
-                        </div>
-
-                        {asbab.map((s) => (
-                          <div
-                            key={s.id}
-                            className="p-3.5 rounded-xl text-xs leading-relaxed border-r-4"
-                            style={{
-                              backgroundColor: 'var(--accent-gold-soft)',
-                              borderRightColor: 'var(--accent-gold)',
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            <strong className="block mb-1">سبب النزول — {s.title}:</strong>
-                            <p>{s.reason}</p>
-                            <span className="block mt-1 opacity-75">{s.source}</span>
-                          </div>
-                        ))}
-
-                        {hadiths.map((h) => (
-                          <div
-                            key={h.id}
-                            className="p-3.5 rounded-xl text-xs leading-relaxed border-r-4"
-                            style={{
-                              backgroundColor: 'var(--brand-soft)',
-                              borderRightColor: 'var(--brand-primary)',
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            <strong className="block mb-1" style={{ color: 'var(--brand-primary)' }}>
-                              من السنة الصحيحة المرتبطة بالآية:
-                            </strong>
-                            <p className="font-medium">{h.hadith}</p>
-                            <p className="mt-1 opacity-85">{h.connection}</p>
-                            <span className="block mt-1 opacity-70">
-                              عن {h.narrator} • {h.source}
-                            </span>
-                          </div>
-                        ))}
-
-                        {lataif.map((l) => (
-                          <div
-                            key={l.id}
-                            className="p-3.5 rounded-xl text-xs leading-relaxed"
-                            style={{
-                              backgroundColor: 'var(--bg-surface)',
-                              border: '1px dashed var(--accent-gold)',
-                              color: 'var(--text-primary)',
-                            }}
-                          >
-                            <strong className="block mb-1" style={{ color: 'var(--brand-primary)' }}>
-                              لماذا ذُكر هذا هنا؟ — {l.question}
-                            </strong>
-                            <p style={{ color: 'var(--text-secondary)' }}>{l.answer}</p>
-                            <span className="block mt-1 font-semibold" style={{ color: 'var(--accent-gold)' }}>
-                              اللطيفة البلاغية: {l.rhetoricalPoint}
-                            </span>
-                          </div>
-                        ))}
-
-                        {mutashabihat.map((m) => (
-                          <div
-                            key={m.id}
-                            className="p-3 rounded-xl text-xs leading-relaxed"
-                            style={{ backgroundColor: 'var(--accent-gold-soft)', color: 'var(--text-primary)' }}
-                          >
-                            <strong>رادار المتشابهات: </strong>
-                            {m.note}
-                          </div>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -1238,6 +1137,263 @@ export const QuranReader: React.FC<QuranReaderProps> = ({
           )}
         </section>
       </div>
+
+      {/* Bottom Sheet for Selected Ayah: Tafsir, Asbab al-Nuzul, Hadiths, Lataif & Actions */}
+      {activeAyah && (() => {
+        const sheetIdx = currentSurah.ayahs.findIndex((a) => a.number === activeAyah.number);
+        const sheetBookmarked = bookmarks.some((b) => b.globalAyah === activeAyah.number);
+        const sheetMutashabihat = findMutashabihatForAyah(activeAyah.number);
+        const sheetAsbab = getAsbabForAyah(currentSurah.number, activeAyah.numberInSurah);
+        const sheetHadiths = getHadithsForAyah(currentSurah.number, activeAyah.numberInSurah);
+        const sheetLataif = getLataifForAyah(currentSurah.number, activeAyah.numberInSurah);
+        const hasInsights =
+          sheetAsbab.length > 0 ||
+          sheetHadiths.length > 0 ||
+          sheetLataif.length > 0 ||
+          sheetMutashabihat.length > 0;
+
+        return (
+          <div
+            className="fixed bottom-16 lg:bottom-4 inset-x-2 sm:inset-x-6 lg:max-w-3xl lg:mx-auto z-40 rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[58vh]"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--brand-primary)',
+            }}
+          >
+            {/* Sheet Header + Bottom Tabs */}
+            <div
+              className="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0"
+              style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-xs font-bold truncate" style={{ color: 'var(--brand-primary)' }}>
+                  {currentSurah.name} — الآية {toArabicDigits(activeAyah.numberInSurah)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveAyah(null)}
+                className="p-1.5 rounded-lg cursor-pointer shrink-0"
+                style={{ color: 'var(--text-secondary)' }}
+                aria-label="إغلاق لوحة التفسير"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Sheet Tabs */}
+            <div
+              className="px-3 py-2 border-b flex items-center gap-1.5 shrink-0 overflow-x-auto"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              {[
+                { id: 'tafsir' as const, label: 'التفسير (الميسر والجلالين)' },
+                {
+                  id: 'insights' as const,
+                  label: hasInsights ? 'أسباب النزول والحديث •' : 'أسباب النزول والحديث',
+                },
+                { id: 'actions' as const, label: 'استماع وإجراءات' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSheetTab(t.id)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: sheetTab === t.id ? 'var(--brand-primary)' : 'var(--bg-elevated)',
+                    color: sheetTab === t.id ? '#fff' : 'var(--text-secondary)',
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Sheet Scrollable Content */}
+            <div className="p-3.5 overflow-y-auto space-y-2.5">
+              {sheetTab === 'tafsir' && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {tafsir && tafsir[activeAyah.number] && (
+                    <div
+                      className="p-3.5 rounded-xl text-sm leading-relaxed"
+                      style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
+                    >
+                      <strong className="block text-xs mb-1" style={{ color: 'var(--brand-primary)' }}>
+                        التفسير الميسر:
+                      </strong>
+                      {tafsir[activeAyah.number]}
+                    </div>
+                  )}
+                  {tafsirJalalayn && tafsirJalalayn[activeAyah.number] && (
+                    <div
+                      className="p-3.5 rounded-xl text-sm leading-relaxed"
+                      style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)' }}
+                    >
+                      <strong className="block text-xs mb-1" style={{ color: 'var(--accent-gold)' }}>
+                        تفسير الجلالين:
+                      </strong>
+                      {tafsirJalalayn[activeAyah.number]}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {sheetTab === 'insights' && (
+                <div className="space-y-2.5">
+                  {!hasInsights && (
+                    <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>
+                      لا توجد أسباب نزول أو أحاديث مسجّلة خاصة بهذه الآية — يمكنك قراءة التفسير الميسر والجلالين من تبويب «التفسير».
+                    </p>
+                  )}
+
+                  {sheetAsbab.map((s) => (
+                    <div
+                      key={s.id}
+                      className="p-3.5 rounded-xl text-xs leading-relaxed border-r-4"
+                      style={{
+                        backgroundColor: 'var(--accent-gold-soft)',
+                        borderRightColor: 'var(--accent-gold)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <strong className="block mb-1">سبب النزول — {s.title}:</strong>
+                      <p>{s.reason}</p>
+                      <span className="block mt-1 opacity-75">{s.source}</span>
+                    </div>
+                  ))}
+
+                  {sheetHadiths.map((h) => (
+                    <div
+                      key={h.id}
+                      className="p-3.5 rounded-xl text-xs leading-relaxed border-r-4"
+                      style={{
+                        backgroundColor: 'var(--brand-soft)',
+                        borderRightColor: 'var(--brand-primary)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <strong className="block mb-1" style={{ color: 'var(--brand-primary)' }}>
+                        من السنة الصحيحة المرتبطة بالآية:
+                      </strong>
+                      <p className="font-medium">{h.hadith}</p>
+                      <p className="mt-1 opacity-85">{h.connection}</p>
+                      <span className="block mt-1 opacity-70">
+                        عن {h.narrator} • {h.source}
+                      </span>
+                    </div>
+                  ))}
+
+                  {sheetLataif.map((l) => (
+                    <div
+                      key={l.id}
+                      className="p-3.5 rounded-xl text-xs leading-relaxed"
+                      style={{
+                        backgroundColor: 'var(--bg-elevated)',
+                        border: '1px dashed var(--accent-gold)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      <strong className="block mb-1" style={{ color: 'var(--brand-primary)' }}>
+                        لماذا ذُكر هذا هنا؟ — {l.question}
+                      </strong>
+                      <p style={{ color: 'var(--text-secondary)' }}>{l.answer}</p>
+                      <span className="block mt-1 font-semibold" style={{ color: 'var(--accent-gold)' }}>
+                        اللطيفة البلاغية: {l.rhetoricalPoint}
+                      </span>
+                    </div>
+                  ))}
+
+                  {sheetMutashabihat.map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-3 rounded-xl text-xs leading-relaxed"
+                      style={{ backgroundColor: 'var(--accent-gold-soft)', color: 'var(--text-primary)' }}
+                    >
+                      <strong className="inline-flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        رادار المتشابهات:
+                      </strong>{' '}
+                      {m.note}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {sheetTab === 'actions' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (sheetIdx >= 0) playAyahAtIndex(sheetIdx, true);
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold text-white cursor-pointer"
+                    style={{ backgroundColor: 'var(--brand-primary)' }}
+                  >
+                    <Play className="w-4 h-4" />
+                    <span>استماع من هذه الآية</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onToggleBookmark({
+                        surahNumber: currentSurah.number,
+                        surahName: currentSurah.name,
+                        ayahNumberInSurah: activeAyah.numberInSurah,
+                        globalAyah: activeAyah.number,
+                        createdAt: Date.now(),
+                      })
+                    }
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold border cursor-pointer"
+                    style={{
+                      backgroundColor: sheetBookmarked ? 'var(--accent-gold-soft)' : 'var(--bg-elevated)',
+                      borderColor: 'var(--border-subtle)',
+                      color: sheetBookmarked ? 'var(--accent-gold)' : 'var(--text-primary)',
+                    }}
+                  >
+                    <BookmarkIcon className="w-4 h-4" fill={sheetBookmarked ? 'currentColor' : 'none'} />
+                    <span>{sheetBookmarked ? 'إزالة العلامة' : 'حفظ علامة مرجعية'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAddToHifz(currentSurah.number, currentSurah.name, activeAyah.numberInSurah)
+                    }
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold border cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <Sparkles className="w-4 h-4" style={{ color: 'var(--brand-primary)' }} />
+                    <span>إضافة للحفظ الذكي</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopyAyah(currentSurah, activeAyah)}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold border cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {copiedId === activeAyah.number ? (
+                      <Check className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                    <span>{copiedId === activeAyah.number ? 'تم النسخ ✓' : 'نسخ نص الآية'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
