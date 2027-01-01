@@ -9,6 +9,7 @@ import {
   type ObligatoryPrayerKey,
 } from './adhanEngine';
 import { MUEZZINS } from '../data/muezzins';
+import { findNearestCityOffline, resolveArabicCityFromCoords } from '../data/cities';
 
 interface NativeAdhanAlarm {
   id: number;
@@ -143,11 +144,24 @@ export async function syncNativePrayerWidgetAndLockBar(
   const hijri = getHijriDateArabic(now);
   const nextTimeStr = s.nextPrayerTime ? formatTimeArabic(s.nextPrayerTime) : '';
 
+  // Never show generic "موقعك الحالي" on widgets — resolve actual Arabic city name!
+  let displayCityName = city.name;
+  if (!displayCityName || displayCityName === 'موقعك الحالي') {
+    const offlineCity = findNearestCityOffline(city.lat, city.lng);
+    displayCityName = offlineCity.name;
+    try {
+      const onlineCity = await resolveArabicCityFromCoords(city.lat, city.lng);
+      if (onlineCity.name) displayCityName = onlineCity.name;
+    } catch {
+      // keep offlineCity.name
+    }
+  }
+
   try {
     await MishkahAdhan.updatePrayerWidget({
-      city: city.name,
-      cityHijri: `${city.name} • ${hijri}`,
-      nextPrayer: `الصلاة القادمة: ${s.nextPrayer} (${nextTimeStr})`,
+      city: displayCityName,
+      cityHijri: `${displayCityName} • ${hijri}`,
+      nextPrayer: `${s.nextPrayer} • ${nextTimeStr}`,
       fajr: formatTimeArabic(s.fajr),
       dhuhr: formatTimeArabic(s.dhuhr),
       asr: formatTimeArabic(s.asr),
@@ -167,7 +181,7 @@ export async function syncNativePrayerWidgetAndLockBar(
   try {
     await MishkahAdhan.setPrayerLockBar({
       enabled: lockBarEnabled,
-      title: `الصلاة القادمة: ${s.nextPrayer} ${nextTimeStr} • ${city.name}`,
+      title: `الصلاة القادمة: ${s.nextPrayer} ${nextTimeStr} • ${displayCityName}`,
       body: `الفجر ${formatTimeArabic(s.fajr)} | الظهر ${formatTimeArabic(s.dhuhr)} | العصر ${formatTimeArabic(s.asr)} | المغرب ${formatTimeArabic(s.maghrib)} | العشاء ${formatTimeArabic(s.isha)}`,
     });
   } catch {

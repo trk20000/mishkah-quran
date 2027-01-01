@@ -6,10 +6,9 @@
     android:background="@drawable/widget_bg_calm"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:gravity="center_vertical"
-    android:padding="12dp">
+    android:padding="11dp">
 
-    <!-- Header: Mishkah Logo + City -->
+    <!-- Row 1: Mishkah Logo + City -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,8 +17,8 @@
 
         <ImageView
             android:id="@+id/widget_logo"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:src="@drawable/ic_mishkah_foreground"
             android:contentDescription="شعار مِشكاة" />
 
@@ -31,36 +30,39 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="مِشكاة"
-                android:textColor="#F5D08A"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/widget_city"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="📍 القاهرة"
-                android:textColor="#D6EFE6"
-                android:textSize="10sp" />
+                android:textColor="#F5D08A"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_hijri_only"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="٢٣ رجب ١٤٤٨ هـ"
+                android:textColor="#C7E6DC"
+                android:textSize="9sp" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Next Prayer Highlight -->
+    <!-- Row 2: Next Prayer & Live Countdown -->
     <LinearLayout
         android:id="@+id/widget_next_box"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="7dp"
         android:background="@drawable/widget_pill_calm"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="8dp">
+        android:padding="6dp">
 
         <TextView
             android:id="@+id/widget_urgency_label"
@@ -68,36 +70,36 @@
             android:layout_height="wrap_content"
             android:text="الصلاة القادمة"
             android:textColor="#F5D08A"
-            android:textSize="10sp"
+            android:textSize="9sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_next_name_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="الظهر • ١٢:٢٧ م"
+            android:layout_marginTop="1dp"
+            android:text="المغرب • ٠٥:٥٢ م"
             android:textColor="#FFFFFF"
-            android:textSize="15sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <Chronometer
             android:id="@+id/widget_countdown"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:textColor="#FDE047"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Progress Bar -->
+    <!-- Row 3: Progress Bar -->
     <ProgressBar
         android:id="@+id/widget_progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="5dp"
-        android:layout_marginTop="8dp"
+        android:layout_height="4dp"
+        android:layout_marginTop="7dp"
         android:max="100"
         android:progress="50"
         android:progressDrawable="@drawable/widget_progress_bar" />

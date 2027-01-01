@@ -13,7 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import type { CityPreset } from '../types';
-import { CITY_PRESETS } from '../data/cities';
+import { CITY_PRESETS, resolveArabicCityFromCoords } from '../data/cities';
 import { MUEZZINS, type Muezzin } from '../data/muezzins';
 import {
   PRAYER_LABELS_AR,
@@ -133,12 +133,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     setLocating(true);
     setLocError('');
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const resolved = await resolveArabicCityFromCoords(lat, lng);
         onCityChange({
-          name: 'موقعك الحالي',
-          country: `${pos.coords.latitude.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`,
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
+          name: resolved.name,
+          country: resolved.country,
+          lat,
+          lng,
           method: city.method,
         });
         setLocating(false);

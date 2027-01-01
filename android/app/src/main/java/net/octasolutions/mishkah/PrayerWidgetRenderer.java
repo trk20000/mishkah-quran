@@ -76,7 +76,7 @@ public final class PrayerWidgetRenderer {
 
     private static class PrayerSnapshot {
         String city;
-        String cityHijri;
+        String hijriOnly;
         String[] times;
         int nextIdx; // 0..4
         String nextName;
@@ -92,8 +92,12 @@ public final class PrayerWidgetRenderer {
     private static PrayerSnapshot computeSnapshot(Context context) {
         SharedPreferences p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         PrayerSnapshot s = new PrayerSnapshot();
-        s.city = p.getString("city", "مِشكاة");
-        s.cityHijri = p.getString("cityHijri", "مِشكاة • مواقيت الصلاة");
+        s.city = p.getString("city", "القاهرة");
+        String cityHijri = p.getString("cityHijri", "");
+        int sepIdx = cityHijri.indexOf("•");
+        s.hijriOnly = (sepIdx >= 0 && sepIdx + 1 < cityHijri.length())
+            ? cityHijri.substring(sepIdx + 1).trim()
+            : cityHijri;
         s.times = new String[] {
             p.getString("fajr", "--:--"),
             p.getString("dhuhr", "--:--"),
@@ -230,6 +234,7 @@ public final class PrayerWidgetRenderer {
         views.setInt(R.id.widget_root, "setBackgroundResource", s.bgRes);
         views.setInt(R.id.widget_next_box, "setBackgroundResource", s.pillRes);
         views.setTextViewText(R.id.widget_city, "📍 " + s.city);
+        views.setTextViewText(R.id.widget_hijri_only, s.hijriOnly);
         views.setTextViewText(R.id.widget_urgency_label, s.urgencyLabel);
         views.setTextViewText(R.id.widget_next_name_time, s.nextName + " • " + s.nextTime);
         views.setProgressBar(R.id.widget_progress, 100, s.progressPct, false);
@@ -245,8 +250,9 @@ public final class PrayerWidgetRenderer {
 
         views.setInt(R.id.widget_root, "setBackgroundResource", s.bgRes);
         views.setInt(R.id.widget_countdown_box, "setBackgroundResource", s.pillRes);
-        views.setTextViewText(R.id.widget_next_prayer, "الصلاة القادمة: " + s.nextName + " (" + s.nextTime + ")");
-        views.setTextViewText(R.id.widget_city_hijri, "📍 " + s.cityHijri);
+        views.setTextViewText(R.id.widget_city, "مِشكاة • " + s.city);
+        views.setTextViewText(R.id.widget_hijri_only, s.hijriOnly);
+        views.setTextViewText(R.id.widget_next_prayer, s.nextName + " • " + s.nextTime);
         views.setTextViewText(R.id.widget_urgency_label, s.urgencyLabel);
         views.setProgressBar(R.id.widget_progress, 100, s.progressPct, false);
         applyCountdown(views, s.remainingMs);
@@ -262,8 +268,9 @@ public final class PrayerWidgetRenderer {
 
         views.setInt(R.id.widget_root, "setBackgroundResource", s.bgRes);
         views.setInt(R.id.widget_countdown_box, "setBackgroundResource", s.pillRes);
-        views.setTextViewText(R.id.widget_next_prayer, "الصلاة القادمة: " + s.nextName + " (" + s.nextTime + ")");
-        views.setTextViewText(R.id.widget_city_hijri, "📍 " + s.cityHijri);
+        views.setTextViewText(R.id.widget_city, "مِشكاة • " + s.city);
+        views.setTextViewText(R.id.widget_hijri_only, s.hijriOnly);
+        views.setTextViewText(R.id.widget_next_prayer, s.nextName + " • " + s.nextTime);
         views.setTextViewText(R.id.widget_urgency_label, s.urgencyLabel);
         views.setProgressBar(R.id.widget_progress, 100, s.progressPct, false);
         applyCountdown(views, s.remainingMs);
