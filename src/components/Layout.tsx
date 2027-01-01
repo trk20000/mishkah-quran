@@ -207,9 +207,9 @@ export const Layout: React.FC<LayoutProps> = ({
         {children}
       </main>
 
-      {/* Footer (Visible on Mobile & Desktop) */}
+      {/* Footer (Visible on Mobile & Desktop, with clearance for floating audio bar) */}
       <footer
-        className="border-t py-6 pb-24 lg:pb-8 px-4 text-center text-xs"
+        className="border-t py-6 pb-44 lg:pb-36 px-4 text-center text-xs"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'color-mix(in srgb, var(--bg-surface) 70%, transparent)',
