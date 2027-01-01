@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { NavTab, ThemeMode } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { isNativeAndroid } from '../lib/nativeAndroid';
 
 interface LayoutProps {
   activeTab: NavTab;
@@ -216,7 +217,7 @@ export const Layout: React.FC<LayoutProps> = ({
         }}
       >
         <div className="max-w-4xl mx-auto flex flex-col items-center gap-3">
-          {!isInstalled && (
+          {!isNativeAndroid() && (
             <a
               href="https://github.com/trk20000/mishkah-quran/releases/latest/download/mishkah-release.apk"
               target="_blank"
@@ -228,7 +229,7 @@ export const Layout: React.FC<LayoutProps> = ({
               }}
             >
               <Smartphone className="w-4 h-4 text-amber-200" />
-              <span>تحميل تطبيق مِشكاة الرسمي لنظام Android (APK)</span>
+              <span>تحميل تطبيق مِشكاة الرسمي لنظام Android (v{__APP_VERSION__})</span>
               <Download className="w-3.5 h-3.5 text-amber-200" />
             </a>
           )}
@@ -296,7 +297,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 style={{ backgroundColor: 'var(--brand-primary)' }}
               >
                 <Smartphone className="w-4 h-4 text-amber-200" />
-                <span>تحميل تطبيق Android الرسمي (APK)</span>
+                <span>تحميل تطبيق Android الرسمي (v{__APP_VERSION__} APK)</span>
               </a>
               <div className="p-3 rounded-xl space-y-1" style={{ backgroundColor: 'var(--bg-elevated)' }}>
                 <div className="font-bold flex items-center gap-1.5" style={{ color: 'var(--brand-primary)' }}>
