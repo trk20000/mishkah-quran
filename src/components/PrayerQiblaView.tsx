@@ -19,6 +19,7 @@ import {
   PRAYER_LABELS_AR,
   downloadAdhanOffline,
   isAdhanCached,
+  isBundledOfflineMuezzin,
   requestNotificationPermission,
   type AdhanSettings,
   type ObligatoryPrayerKey,
@@ -66,12 +67,14 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   );
   const [adhanCached, setAdhanCached] = useState(false);
   const [downloadingAdhan, setDownloadingAdhan] = useState(false);
-  const [adhanNote, setAdhanNote] = useState('');
+  const [adhanNote, setAdhanNote] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const selectedMuezzin = MUEZZINS.find((m) => m.id === adhanSettings.muezzinId) ?? MUEZZINS[0];
+  const isBundledNative = isBundledOfflineMuezzin(selectedMuezzin.id);
 
   useEffect(() => {
     let mounted = true;
+    setAdhanNote(null);
     isAdhanCached(selectedMuezzin.id).then((ok) => {
       if (mounted) setAdhanCached(ok);
     });
@@ -92,13 +95,22 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const handleDownloadAdhan = async () => {
     if (downloadingAdhan) return;
     setDownloadingAdhan(true);
-    setAdhanNote('');
+    setAdhanNote(null);
     try {
       const bytes = await downloadAdhanOffline(selectedMuezzin);
       setAdhanCached(true);
-      setAdhanNote(`تم حفظ أذان ${selectedMuezzin.name} للعمل دون إنترنت (${formatBytesArabic(bytes)})`);
+      setAdhanNote({
+        type: 'success',
+        text:
+          bytes > 0
+            ? `تم حفظ أذان ${selectedMuezzin.name} للعمل دون إنترنت (${formatBytesArabic(bytes)})`
+            : `صوت ${selectedMuezzin.name} مُدمج بالفعل داخل التطبيق للعمل دون إنترنت`,
+      });
     } catch {
-      setAdhanNote('تعذر تحميل صوت الأذان حالياً — تحقق من الاتصال');
+      setAdhanNote({
+        type: 'error',
+        text: 'تعذر تحميل صوت الأذان حالياً — تحقق من اتصال الإنترنت وحاول مجدداً',
+      });
     } finally {
       setDownloadingAdhan(false);
     }
@@ -506,25 +518,51 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             {adhanCached ? (
               <span className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-bold text-emerald-600 border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
                 <CheckCircle2 className="w-4 h-4" />
-                <span>محفوظ دون إنترنت</span>
+                <span>{isBundledNative ? 'مُدمج دون إنترنت' : 'محفوظ دون إنترنت'}</span>
               </span>
             ) : (
               <button
+                type="button"
                 onClick={handleDownloadAdhan}
                 disabled={downloadingAdhan}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-60"
                 style={{
                   backgroundColor: 'var(--brand-soft)',
                   borderColor: 'var(--brand-primary)',
                   color: 'var(--brand-primary)',
                 }}
               >
-                <Download className="w-3.5 h-3.5" />
+                {downloadingAdhan ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
                 <span>{downloadingAdhan ? 'جاري الحفظ...' : 'حفظ دون إنترنت'}</span>
               </button>
             )}
           </div>
         </div>
+
+        {/* Inline immediate feedback right below the download button */}
+        {adhanNote && (
+          <div
+            className="px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 border"
+            style={{
+              backgroundColor:
+                adhanNote.type === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.14)',
+              borderColor:
+                adhanNote.type === 'success' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.4)',
+              color: adhanNote.type === 'success' ? '#047857' : '#b45309',
+            }}
+          >
+            {adhanNote.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <BellOff className="w-4 h-4 shrink-0" />
+            )}
+            <span>{adhanNote.text}</span>
+          </div>
+        )}
 
         {/* Per-Prayer Toggles */}
         <div className="space-y-2">
@@ -603,12 +641,11 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             <span className="font-mono">{toArabicDigits(Math.round(adhanSettings.volume * 100))}%</span>
           </div>
           <span style={{ color: 'var(--text-muted)' }}>
-            {adhanNote ||
-              (notifStatus === 'granted'
-                ? 'إشعارات المتصفح مفعّلة بنجاح'
-                : notifStatus === 'denied'
-                  ? 'إشعارات المتصفح محجوبة — سيُشغّل الأذان صوتياً عند فتح التطبيق'
-                  : 'اضغط «تفعيل التذكير بالأذان» لمنح إذن الإشعارات')}
+            {notifStatus === 'granted'
+              ? 'إشعارات المتصفح مفعّلة بنجاح'
+              : notifStatus === 'denied'
+                ? 'إشعارات المتصفح محجوبة — سيُشغّل الأذان صوتياً عند فتح التطبيق'
+                : 'اضغط «تفعيل التذكير بالأذان» لمنح إذن الإشعارات'}
           </span>
         </div>
       </section>

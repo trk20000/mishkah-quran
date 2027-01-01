@@ -1,5 +1,22 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Muezzin } from '../data/muezzins';
+import { isNativeAndroid } from './nativeAndroid';
+
+/** Muezzin IDs whose MP3 files are bundled inside android/app/src/main/res/raw/ */
+export const BUNDLED_NATIVE_MUEZZIN_IDS = new Set([
+  'makkah',
+  'alafasy',
+  'abdulbasit',
+  'refaat',
+  'minshawi',
+  'qatami',
+  'nuaina',
+  'zahrani',
+]);
+
+export function isBundledOfflineMuezzin(muezzinId: string): boolean {
+  return isNativeAndroid() && BUNDLED_NATIVE_MUEZZIN_IDS.has(muezzinId);
+}
 
 export type ObligatoryPrayerKey = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
@@ -59,10 +76,11 @@ function getDb() {
 }
 
 export async function isAdhanCached(muezzinId: string): Promise<boolean> {
+  if (isBundledOfflineMuezzin(muezzinId)) return true;
   try {
     const db = await getDb();
     const blob = await db.get(STORE, muezzinId);
-    return Boolean(blob);
+    return Boolean(blob && blob.size > 5000);
   } catch {
     return false;
   }
@@ -72,24 +90,45 @@ export async function getCachedAdhanUrl(muezzinId: string): Promise<string | nul
   try {
     const db = await getDb();
     const blob = await db.get(STORE, muezzinId);
-    return blob ? URL.createObjectURL(blob) : null;
+    return blob && blob.size > 5000 ? URL.createObjectURL(blob) : null;
   } catch {
     return null;
   }
 }
 
 export async function downloadAdhanOffline(muezzin: Muezzin): Promise<number> {
+  if (isBundledOfflineMuezzin(muezzin.id)) {
+    return 0;
+  }
   const db = await getDb();
-  let res = await fetch(muezzin.url);
-  if (!res.ok && muezzin.fallbackUrl) {
-    res = await fetch(muezzin.fallbackUrl);
+  const candidates = [muezzin.url, muezzin.fallbackUrl].filter(Boolean) as string[];
+  let lastError: unknown = null;
+
+  for (const rawUrl of candidates) {
+    try {
+      // Append cache-busting param to bypass any stale opaque SW cache entry
+      const sep = rawUrl.includes('?') ? '&' : '?';
+      const fetchUrl = `${rawUrl}${sep}mishkah_dl=1`;
+      const res = await fetch(fetchUrl, { mode: 'cors', cache: 'no-store' });
+      if (!res.ok) {
+        lastError = new Error(`HTTP ${res.status}`);
+        continue;
+      }
+      const blob = await res.blob();
+      if (!blob || blob.size < 5000) {
+        lastError = new Error('ملف صوتي فارغ');
+        continue;
+      }
+      await db.put(STORE, blob, muezzin.id);
+      return blob.size;
+    } catch (err) {
+      lastError = err;
+    }
   }
-  if (!res.ok) {
-    throw new Error(`تعذر تحميل صوت الأذان (${res.status})`);
-  }
-  const blob = await res.blob();
-  await db.put(STORE, blob, muezzin.id);
-  return blob.size;
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('تعذر تحميل صوت الأذان حالياً — تحقق من الاتصال');
 }
 
 export async function requestNotificationPermission(): Promise<NotificationPermission | 'unsupported'> {

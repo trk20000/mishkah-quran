@@ -68,6 +68,7 @@ export const MUEZZINS: Muezzin[] = [
     name: 'الشيخ أحمد النفيس',
     subtitle: 'أذان هادئ ومريح',
     url: 'https://cdn.aladhan.com/audio/adhans/a1.mp3',
+    fallbackUrl: `${JSDELIVR_BASE}/${encodeURIComponent('Athan Makkah.mp3')}`,
   },
 ];
 

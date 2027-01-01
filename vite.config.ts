@@ -88,13 +88,13 @@ export default defineConfig({
             urlPattern: /^https:\/\/(cdn\.islamic\.network|everyayah\.com|cdn\.jsdelivr\.net|cdn\.aladhan\.com)\/.*\.mp3$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'mishkah-recitations-v1',
+              cacheName: 'mishkah-recitations-v2',
               expiration: {
                 maxEntries: 500,
                 maxAgeSeconds: 60 * 60 * 24 * 90,
               },
               cacheableResponse: {
-                statuses: [0, 200],
+                statuses: [200],
               },
               rangeRequests: true,
             },
