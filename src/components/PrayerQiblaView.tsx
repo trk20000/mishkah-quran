@@ -32,6 +32,14 @@ import {
 } from '../lib/prayer';
 import { toArabicDigits } from '../lib/arabic';
 import { formatBytesArabic } from '../lib/audioCache';
+import {
+  checkNativeAdhanPermissions,
+  isNativeAndroid,
+  openNativeBatterySettings,
+  openNativeExactAlarmSettings,
+  scheduleNativeTestAdhan,
+  type NativeAdhanPermissions,
+} from '../lib/nativeAndroid';
 
 interface PrayerQiblaViewProps {
   city: CityPreset;
@@ -68,6 +76,40 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const [adhanCached, setAdhanCached] = useState(false);
   const [downloadingAdhan, setDownloadingAdhan] = useState(false);
   const [adhanNote, setAdhanNote] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [nativePerms, setNativePerms] = useState<NativeAdhanPermissions | null>(null);
+  const [testCountdown, setTestCountdown] = useState<number>(0);
+
+  const isAndroidApp = isNativeAndroid();
+
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    const refreshPerms = () => {
+      checkNativeAdhanPermissions().then((res) => {
+        if (res) setNativePerms(res);
+      });
+    };
+    refreshPerms();
+    const onFocus = () => refreshPerms();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [isAndroidApp, adhanSettings.enabled]);
+
+  useEffect(() => {
+    if (testCountdown <= 0) return;
+    const t = setTimeout(() => setTestCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [testCountdown]);
+
+  const handleScheduleTestAdhan = async () => {
+    const res = await scheduleNativeTestAdhan(selectedMuezzin.id, 10);
+    if (res) {
+      setTestCountdown(10);
+      setAdhanNote({
+        type: 'success',
+        text: 'تمت جدولة أذان تجريبي بعد ١٠ ثوانٍ — يمكنك قفل الشاشة الآن للتأكد من عمل الأذان تلقائياً!',
+      });
+    }
+  };
 
   const selectedMuezzin = MUEZZINS.find((m) => m.id === adhanSettings.muezzinId) ?? MUEZZINS[0];
   const isBundledNative = isBundledOfflineMuezzin(selectedMuezzin.id);
@@ -598,6 +640,59 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             })}
           </div>
         </div>
+
+        {/* Native Android Adhan Reliability Diagnostics & 10-Second Lock-Screen Test */}
+        {isAndroidApp && (
+          <div
+            className="p-4 rounded-2xl border space-y-3"
+            style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold" style={{ color: 'var(--brand-primary)' }}>
+                  ضمان عمل الأذان في الخلفية وعند قفل الشاشة (أندرويد)
+                </div>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                  يستخدم التطبيق منبّه النظام الدقيق (AlarmClock) ليعمل الأذان حتى عند إغلاق التطبيق أو قفل الشاشة.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleScheduleTestAdhan}
+                disabled={testCountdown > 0}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-white shrink-0 cursor-pointer disabled:opacity-60"
+                style={{ backgroundColor: 'var(--brand-primary)' }}
+              >
+                {testCountdown > 0
+                  ? `سيرنّ الأذان خلال ${toArabicDigits(testCountdown)} ث...`
+                  : 'تجربة الأذان التلقائي (بعد ١٠ ث)'}
+              </button>
+            </div>
+
+            {nativePerms && (!nativePerms.exactAlarmAllowed || !nativePerms.batteryExempt || !nativePerms.notificationsEnabled) && (
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t text-[11px]" style={{ borderColor: 'var(--border-subtle)' }}>
+                {!nativePerms.exactAlarmAllowed && (
+                  <button
+                    type="button"
+                    onClick={() => openNativeExactAlarmSettings()}
+                    className="px-3 py-1.5 rounded-xl font-bold bg-amber-500/20 text-amber-800 border border-amber-500/40 cursor-pointer"
+                  >
+                    ⚠ تفعيل إذن المنبّه الدقيق
+                  </button>
+                )}
+                {!nativePerms.batteryExempt && (
+                  <button
+                    type="button"
+                    onClick={() => openNativeBatterySettings()}
+                    className="px-3 py-1.5 rounded-xl font-bold bg-amber-500/20 text-amber-800 border border-amber-500/40 cursor-pointer"
+                  >
+                    ⚡ استثناء مِشكاة من توفير البطارية (مهم لهواتف هونر/سامسونج)
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Lock Screen Prayer Bar + Home Widget Info (Android) */}
         <div

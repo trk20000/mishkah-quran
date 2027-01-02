@@ -25,6 +25,14 @@ interface MishkahAdhanPlugin {
   cancelAll(): Promise<void>;
   stopAdhan(): Promise<void>;
   testNativeAdhan(options: { muezzinId: string; title: string; body: string }): Promise<void>;
+  scheduleTestAdhan(options: { delaySeconds: number; muezzinId: string }): Promise<{ canExact: boolean }>;
+  checkAdhanPermissions(): Promise<{
+    notificationsEnabled: boolean;
+    exactAlarmAllowed: boolean;
+    batteryExempt: boolean;
+  }>;
+  openBatteryOptimizationSettings(): Promise<void>;
+  openExactAlarmSettings(): Promise<void>;
   updateQuranPlayback(options: { surah: string; reciter: string; isPlaying: boolean }): Promise<void>;
   stopQuranService(): Promise<void>;
   updatePrayerWidget(options: {
@@ -90,6 +98,51 @@ export async function stopNativeAdhanPlayback(): Promise<void> {
     await MishkahAdhan.stopAdhan();
   } catch {
     // Ignore
+  }
+}
+
+export interface NativeAdhanPermissions {
+  notificationsEnabled: boolean;
+  exactAlarmAllowed: boolean;
+  batteryExempt: boolean;
+}
+
+export async function checkNativeAdhanPermissions(): Promise<NativeAdhanPermissions | null> {
+  if (!isNativeAndroid()) return null;
+  try {
+    return await MishkahAdhan.checkAdhanPermissions();
+  } catch {
+    return null;
+  }
+}
+
+export async function openNativeBatterySettings(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await MishkahAdhan.openBatteryOptimizationSettings();
+  } catch {
+    // Ignore
+  }
+}
+
+export async function openNativeExactAlarmSettings(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  try {
+    await MishkahAdhan.openExactAlarmSettings();
+  } catch {
+    // Ignore
+  }
+}
+
+export async function scheduleNativeTestAdhan(
+  muezzinId: string,
+  delaySeconds = 10
+): Promise<{ canExact: boolean } | null> {
+  if (!isNativeAndroid()) return null;
+  try {
+    return await MishkahAdhan.scheduleTestAdhan({ delaySeconds, muezzinId });
+  } catch {
+    return null;
   }
 }
 
