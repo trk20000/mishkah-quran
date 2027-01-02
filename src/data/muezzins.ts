@@ -24,7 +24,7 @@ export const MUEZZINS: Muezzin[] = [
     id: 'alafasy',
     name: 'الشيخ مشاري راشد العفاسي',
     subtitle: 'صوت عذب وخاشع',
-    url: `${JSDELIVR_BASE}/${encodeURIComponent('Athan Mishary Alafasi.mp3')}`,
+    url: 'https://cdn.aladhan.com/audio/adhans/a7.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a9.mp3',
   },
   {
@@ -49,7 +49,7 @@ export const MUEZZINS: Muezzin[] = [
     id: 'qatami',
     name: 'الشيخ ناصر القطامي',
     subtitle: 'أذان نديّ وهادئ',
-    url: `${JSDELIVR_BASE}/${encodeURIComponent('Athan Nasser Alqatami.mp3')}`,
+    url: '/audio/adhans/adhan_qatami.mp3',
   },
   {
     id: 'nuaina',
@@ -61,7 +61,7 @@ export const MUEZZINS: Muezzin[] = [
     id: 'zahrani',
     name: 'الشيخ منصور الزهراني',
     subtitle: 'أذان حجازي شجيّ',
-    url: `${JSDELIVR_BASE}/${encodeURIComponent('Athan Mansoor Az-Zahrani.mp3')}`,
+    url: '/audio/adhans/adhan_zahrani.mp3',
   },
   {
     id: 'nafees',

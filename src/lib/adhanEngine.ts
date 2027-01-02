@@ -64,10 +64,16 @@ let dbPromise: Promise<IDBPDatabase<AdhanDB>> | null = null;
 
 function getDb() {
   if (!dbPromise) {
-    dbPromise = openDB<AdhanDB>(DB_NAME, 1, {
-      upgrade(db) {
+    dbPromise = openDB<AdhanDB>(DB_NAME, 2, {
+      upgrade(db, oldVersion, _newVersion, tx) {
         if (!db.objectStoreNames.contains(STORE)) {
           db.createObjectStore(STORE);
+        } else if (oldVersion < 2) {
+          // Purge previously cached Adhan blobs that were replaced with clean ad-free recordings
+          const store = tx.objectStore(STORE);
+          void store.delete('alafasy');
+          void store.delete('qatami');
+          void store.delete('zahrani');
         }
       },
     });
