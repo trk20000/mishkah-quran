@@ -85,21 +85,21 @@ export const Layout: React.FC<LayoutProps> = ({
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <div className="max-w-7xl mx-auto px-4 h-18 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 min-w-0">
           {/* Brand */}
           <button
             onClick={() => onTabChange('home')}
-            className="flex items-center gap-2.5 sm:gap-3 text-right group cursor-pointer shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 text-right group cursor-pointer shrink-0"
           >
-            <BrandLogo size={42} className="shrink-0 transition-transform group-hover:scale-105 drop-shadow-sm" />
+            <BrandLogo size={38} className="shrink-0 transition-transform group-hover:scale-105 drop-shadow-sm" />
             <div>
               <h1
-                className="font-amiri text-2xl sm:text-3xl font-bold leading-none tracking-tight"
+                className="font-amiri text-2xl sm:text-[26px] font-bold leading-none tracking-tight"
                 style={{ color: 'var(--brand-primary)' }}
               >
                 مِشكاة
               </h1>
-              <p className="hidden sm:block text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="hidden sm:block lg:hidden 2xl:block text-[11px] mt-1 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
                 القرآن الكريم وحصن المسلم
               </p>
             </div>
@@ -122,7 +122,7 @@ export const Layout: React.FC<LayoutProps> = ({
           )}
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1" aria-label="التنقل الرئيسي">
+          <nav className="hidden lg:flex items-center gap-0.5 min-w-0 shrink" aria-label="التنقل الرئيسي">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -130,13 +130,13 @@ export const Layout: React.FC<LayoutProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onTabChange(item.id)}
-                  className="flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-xl text-xs xl:text-sm font-medium transition-all cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-xl text-xs 2xl:text-sm font-medium transition-all cursor-pointer whitespace-nowrap"
                   style={{
                     backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
                     color: active ? 'var(--brand-primary)' : 'var(--text-secondary)',
                   }}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -144,33 +144,33 @@ export const Layout: React.FC<LayoutProps> = ({
           </nav>
 
           {/* Utilities */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isInstalled && (
               <button
                 onClick={handleInstallClick}
-                className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer transition-transform hover:scale-[1.02]"
+                className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer transition-transform hover:scale-[1.02] whitespace-nowrap"
                 style={{ backgroundColor: 'var(--brand-primary)' }}
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3.5 h-3.5 shrink-0" />
                 <span>تثبيت التطبيق</span>
               </button>
             )}
 
             <span
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 color: isOnline ? 'var(--brand-primary)' : 'var(--accent-gold)',
               }}
               title={isOnline ? 'متصل — البيانات محفوظة محلياً' : 'وضع عدم الاتصال — المصحف والأذكار والمواقيت تعمل بالكامل'}
             >
-              {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-              <span className="hidden lg:inline">{isOnline ? 'متصل' : 'دون إنترنت'}</span>
+              {isOnline ? <Wifi className="w-3.5 h-3.5 shrink-0" /> : <WifiOff className="w-3.5 h-3.5 shrink-0" />}
+              <span className="hidden 2xl:inline">{isOnline ? 'متصل' : 'دون إنترنت'}</span>
             </span>
 
             <button
               onClick={onToggleRamadanMode}
-              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: ramadanMode ? 'var(--accent-gold)' : 'var(--bg-elevated)',
                 borderColor: ramadanMode ? 'var(--accent-gold)' : 'var(--border-subtle)',
@@ -179,23 +179,23 @@ export const Layout: React.FC<LayoutProps> = ({
               title="تفعيل أو إيقاف وضع رمضان والمناسبات والأعياد"
               aria-label="وضع رمضان"
             >
-              <MoonStar className="w-3.5 h-3.5" />
+              <MoonStar className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden xl:inline">وضع رمضان</span>
             </button>
 
             <button
               onClick={cycleTheme}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
-              title="تبديل سمة القراءة"
+              title={`تبديل سمة القراءة (${themeLabel})`}
             >
-              {theme === 'paper' && <BookMarked className="w-3.5 h-3.5" style={{ color: 'var(--accent-gold)' }} />}
-              {theme === 'light' && <Sun className="w-3.5 h-3.5" style={{ color: 'var(--accent-gold)' }} />}
-              {theme === 'dark' && <Moon className="w-3.5 h-3.5" style={{ color: 'var(--brand-primary)' }} />}
+              {theme === 'paper' && <BookMarked className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-gold)' }} />}
+              {theme === 'light' && <Sun className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-gold)' }} />}
+              {theme === 'dark' && <Moon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--brand-primary)' }} />}
               <span className="hidden xl:inline">{themeLabel}</span>
             </button>
           </div>
